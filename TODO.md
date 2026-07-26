@@ -1,6 +1,31 @@
 # TODO
 
 
+## In progress
+
+- [ ] **fix/backward-calculator-convergence** — Resolve convergence issue in the backward calculator (`OfDailyNet`). See branch `fix/backward-calculator-convergence`.
+
+---
+
+
+
+## Backlog
+
+### ATECO Code Reference
+- [ ] Create ATECO.md file with reference values and info for software developer (ATECO code 62.01)
+
+### Settings Configuration
+- [ ] Create a function to load settings from settings.yml or JSON
+  - Desired RAL (in EUR)
+  - Years of Partita IVA (to calculate if the access is possible)
+  - Fatturato of previous year (required for access to Regime Forfettario)
+  - Days of work/holidays (default 220 work days, 2.5 holidays/month)
+  - Total annual General costs for material (computer, software, services)
+  - ATECO code
+
+### CLI Enhancement
+- [ ] Add CLI flags to override default configuration values
+
 ## Done
 
 ### RAL Calculator Implementation
@@ -45,26 +70,3 @@
 - [x] Scaffold .NET Solution structure (`.slnx`, `/src`, `/tests`)
 - [x] Implement Central Package Management (`Directory.Build.props`, `Directory.Packages.props`)
 - [x] Configure Target Framework to `.NET 10` (FSharp.Core v10.1.302)
-
-## In progress
-
----
-
-
-
-## Backlog
-
-### ATECO Code Reference
-- [ ] Create ATECO.md file with reference values and info for software developer (ATECO code 62.01)
-
-### Settings Configuration
-- [ ] Create a function to load settings from settings.yml or JSON
-  - Desired RAL (in EUR)
-  - Years of Partita IVA (to calculate if the access is possible)
-  - Fatturato of previous year (required for access to Regime Forfettario)
-  - Days of work/holidays (default 220 work days, 2.5 holidays/month)
-  - Total annual General costs for material (computer, software, services)
-  - ATECO code
-
-### CLI Enhancement
-- [ ] Add CLI flags to override default configuration values

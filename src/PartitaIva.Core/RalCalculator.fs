@@ -88,8 +88,8 @@ let createDefaultConfig () : RalConfig = {
 }
 
 /// Build a FullConfig from a RalConfig and known coefficients/rates.
-let buildFullConfig (rc : RalConfig) (coeff : decimal) (inpsRate : decimal) (taxRate : decimal) : FullConfig = {
-    User                   = rc
+let buildFullConfig (config : RalConfig) (coeff : decimal) (inpsRate : decimal) (taxRate : decimal) : FullConfig = {
+    User                   = config
     CoefficienteRedditivita = coeff
     AliquotaINPS           = inpsRate
     AliquotaSostitutive    = taxRate
@@ -135,7 +135,22 @@ let computeRal (input : InputMode) (config : FullConfig) : RalResult =
             TaxableBase     = tb
             SubstituteTax   = tb * config.AliquotaSostitutive
             AnnualNet       = annualGross - ip - (tb * config.AliquotaSostitutive)
-            BelowThreshold  = annualGross < euro85k
+            BelowThreshold  = annualGross <= euro85k
+        }
+    
+    | OfDailyNet dailyNetAmount when dailyNetAmount <= 0m ->
+        // ZERO or NEGATIVE → return zeroed-out result.
+        {
+            InputDailyNet      = Some dailyNetAmount
+            DailyGross         = 0m
+            AnnualGross        = 0m
+            RedditoImponibile  = 0m
+            InpsContributions  = 0m
+            CostsDeduction     = 0m
+            TaxableBase        = 0m
+            SubstituteTax      = 0m
+            AnnualNet          = 0m
+            BelowThreshold     = true
         }
     
     | OfDailyNet dailyNetAmount ->
@@ -162,14 +177,14 @@ let computeRal (input : InputMode) (config : FullConfig) : RalResult =
         let st = tb * config.AliquotaSostitutive
         
         {
-            InputDailyNet   = Some dailyNetAmount
-            DailyGross      = finalAnnualGross / 365.0m
-            AnnualGross     = finalAnnualGross
-            RedditoImponibile = ri
-            InpsContributions = ip
-            CostsDeduction  = cd
-            TaxableBase     = tb
-            SubstituteTax   = st
-            AnnualNet       = finalAnnualGross - ip - st
-            BelowThreshold  = finalAnnualGross < euro85k
+            InputDailyNet      = Some dailyNetAmount
+            DailyGross         = finalAnnualGross / 365.0m
+            AnnualGross        = finalAnnualGross
+            RedditoImponibile  = ri
+            InpsContributions  = ip
+            CostsDeduction     = cd
+            TaxableBase        = tb
+            SubstituteTax      = st
+            AnnualNet          = finalAnnualGross - ip - st
+            BelowThreshold     = finalAnnualGross <= euro85k
         }
