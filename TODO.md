@@ -3,20 +3,36 @@
 
 ## In Progress: Settings Configuration
 
-**Goal:** Externalize calculator parameters into a JSON settings file so users can tweak work days, costs, ATECO code, etc. without recompiling.
+**Goal:** Create a single `SettingsManager` module that reads and writes `settings.json`. It is the **only** component responsible for configuration I/O. All calculator modules consume the unified `SettingsConfig` record it produces.
 
-### Context / Mental Picture
+### Architecture Decision (FINAL)
 
-The codebase currently has **two overlapping config types** that are not wired together:
+**One `SettingsManager` module. One `SettingsConfig` record. No alternatives.**
 
-| Type | Module | Used by | Fields |
-|---|---|---|---|
-| `ForfettarioConfig` | `ForfettarioCalculator.fs` | `Program.fs` (live CLI) | `CoefficienteRedditivita`, `AliquotaINPS`, `AliquotaSostitutive`, `YearsIntoActivity`, `WorkingDaysPerMonth` |
-| `RalConfig` / `FullConfig` | `RalCalculator.fs` | Tests only (NOT wired to CLI) | `YearsIntoActivity`, `PreviousYearFatturato`, `WorkingDaysPerMonth`, `HolidayAccrualPerMonth`, `AnnualGeneralCosts`, `AtecoCode` + fiscal rates in `FullConfig` |
+The existing two config types (`ForfettarioConfig` in `ForfettarioCalculator.fs`, `RalConfig`/`FullConfig` in `RalCalculator.fs`) will be **replaced** by a single unified `SettingsConfig`. The calculator modules will be refactored to accept `SettingsConfig` directly (or a derived `FullConfig` built from it).
 
-**Decision needed:** Unify into a single config type, or keep separate with the loader mapping to both? Recommendation: **unify** — create one `SettingsConfig` record that covers all fields from both types, then have each module accept it (or map from it).
+### What Goes in settings.json vs. What Is Derived
 
-**Corrected JSON schema** (no `desiredRalEur` — that's an input mode, not a setting; no `settingsFile` — path resolution belongs in the loader):
+**User-provided fields (persisted in `settings.json`):**
+
+| JSON key (camelCase) | F# field (PascalCase) | Type | Default | Constraint |
+|---|---|---|---|---|
+| `yearsOfPartitaIva` | `YearsOfPartitaIva` | `int` | `1` | `≥ 0` |
+| `previousYearFatturato` | `PreviousYearFatturato` | `decimal` | `0m` | `≥ 0m` |
+| `workingDaysPerMonth` | `WorkingDaysPerMonth` | `float` | `22.0` | `> 0.0` |
+| `holidayAccrualPerMonth` | `HolidayAccrualPerMonth` | `float` | `2.5` | `≥ 0.0` |
+| `annualGeneralCostsEur` | `AnnualGeneralCosts` | `decimal` | `0m` | `≥ 0m` |
+| `atecoCode` | `AtecoCode` | `string` | `"62.01"` | must exist in ATECO lookup |
+
+**Derived fields (NOT in settings.json — computed at runtime):**
+
+| Field | Source | Current logic |
+|---|---|---|
+| `CoefficienteRedditivita` | ATECO code lookup | `62.01` → `0.67m` (see `ATECO.md` for full table) |
+| `AliquotaINPS` | Fixed for now | `0.26m` (INPS Gestione Separata) |
+| `AliquotaSostitutive` | `YearsOfPartitaIva` | `≤ 5` → `0.05m`, `> 5` → `0.15m` |
+
+### settings.json Example
 
 ```json
 {
@@ -29,41 +45,94 @@ The codebase currently has **two overlapping config types** that are not wired t
 }
 ```
 
-**Tech stack:**
-- `System.Text.Json` (ships with .NET 10, zero dependencies) — sufficient for flat records.
-- Alternative: `YamlDotNet` later if `.yml` is preferred. Start with JSON.
-- Config path resolution (in loader, NOT in schema): explicit path arg → `PARTITAIVA_SETTINGS_FILE` env var → `<exe-dir>/settings.json` → `%APPDATA%/PartitaIVA/settings.json` (Windows) / `$XDG_CONFIG_HOME/PartitaIVA/settings.json` (Linux) → embedded defaults.
+### File Location Resolution (in SettingsManager, NOT in schema)
+
+Priority order (first match wins):
+1. Explicit path argument passed to `Load(?)`
+2. `PARTITAIVA_SETTINGS_FILE` environment variable
+3. `settings.json` next to the executable (`AppContext.BaseDirectory`)
+4. If none found → return `defaultSettings` (no file created)
 
 ### Steps
 
-- [ ] **Decide**: unify `ForfettarioConfig` + `RalConfig` into single `SettingsConfig`, or keep separate
-- [ ] Design & implement `SettingsConfig` record type in `PartitaIva.Core`
-  - Fields aligned to existing F# record names (`WorkingDaysPerMonth` not `workDaysPerYear`)
-  - All fields have sensible defaults via `createDefaultConfig`-style function
-  - Validate constraints (fatturato ≤ €85k, years ≥ 0, costs ≥ 0, etc.)
-- [ ] Create `SettingsLoader.loadFromFile : string -> Result<SettingsConfig, string list>`
-  - Uses `System.Text.Json.JsonSerializer.DeserializeAsync`
-  - Returns validation errors alongside parsed data
-  - Missing keys fall back to defaults (partial overlay)
-- [ ] Build fallback chain: explicit path arg → env var → user config dir → embedded defaults
-- [ ] Integrate into `Program.fs`: replace `defaultConfig` with loaded+merged config
-- [ ] Wire `RalCalculator` into `Program.fs` (currently disconnected — CLI uses `ForfettarioCalculator.generateReport` only)
-- [ ] Unit tests covering: valid file, missing file, invalid JSON, constraint violations, merge order
-- [ ] Document usage in README.md (where to put the file, example content)
+#### Step 1 — Create `SettingsConfig` record
+- [ ] Create new file: `code/src/PartitaIva.Core/SettingsConfig.fs`
+- [ ] Define `SettingsConfig` record with the 6 user-provided fields listed above
+- [ ] Define `defaultSettings : SettingsConfig` with the default values listed above
+- [ ] Define `validate : SettingsConfig -> Result<SettingsConfig, string list>`:
+  - `YearsOfPartitaIva >= 0` — error: "Years must be >= 0"
+  - `PreviousYearFatturato >= 0m` — error: "Fatturato must be >= 0"
+  - `WorkingDaysPerMonth > 0.0` — error: "Working days must be > 0"
+  - `HolidayAccrualPerMonth >= 0.0` — error: "Holiday accrual must be >= 0"
+  - `AnnualGeneralCosts >= 0m` — error: "Costs must be >= 0"
+  - `AtecoCode` must be a known code (check against ATECO lookup) — error: "Unknown ATECO code"
+- [ ] Define `toFullConfig : SettingsConfig -> FullConfig` that derives `CoefficienteRedditivita`, `AliquotaINPS`, `AliquotaSostitutive` from the user fields
+- [ ] Add `SettingsConfig.fs` to `PartitaIva.Core.fsproj` compilation list (before `RalCalculator.fs` and `ForfettarioCalculator.fs`)
+
+#### Step 2 — Create `SettingsManager` module
+- [ ] Create new file: `code/src/PartitaIva.Core/SettingsManager.fs`
+- [ ] Implement `Load : ?path:string -> SettingsConfig`:
+  - Resolve file path using the 4-step priority order above
+  - If file exists: deserialize with `System.Text.Json` (`JsonNamingPolicy.CamelCase`, case-insensitive)
+  - If file missing or invalid: return `defaultSettings` (log warning to stderr)
+  - Run `validate` on the result; if validation fails, return `defaultSettings` and log errors to stderr
+- [ ] Implement `Save : SettingsConfig * ?path:string -> unit`:
+  - Resolve file path (same priority, but if no path found, use `AppContext.BaseDirectory/settings.json`)
+  - Serialize with `System.Text.Json` (`WriteIndented = true`, `JsonNamingPolicy.CamelCase`)
+  - Write to disk
+- [ ] Add `SettingsManager.fs` to `PartitaIva.Core.fsproj` compilation list (after `SettingsConfig.fs`)
+
+#### Step 3 — Refactor calculator modules to use `SettingsConfig`
+- [ ] In `ForfettarioCalculator.fs`:
+  - Remove `ForfettarioConfig` type and `defaultConfig` value
+  - Change `generateReport` signature to accept `SettingsConfig` (or `FullConfig`)
+  - Use `SettingsConfig.toFullConfig` to get derived rates internally
+- [ ] In `RalCalculator.fs`:
+  - Remove `RalConfig` type (keep `FullConfig` — it wraps `SettingsConfig` + derived rates)
+  - Change `FullConfig` to: `{ User: SettingsConfig; CoefficienteRedditivita: decimal; AliquotaINPS: decimal; AliquotaSostitutive: decimal }`
+  - Update `computeRal` and all functions that referenced `RalConfig` fields to use `SettingsConfig` fields
+  - Remove `createDefaultConfig` (replaced by `SettingsConfig.defaultSettings`)
+  - Keep `resolveSubstituteTaxRate` and `resolveInpsRate` (used by `toFullConfig`)
+
+#### Step 4 — Wire `Program.fs` to use `SettingsManager`
+- [ ] Replace `let config = defaultConfig` with `let config = SettingsManager.Load()`
+- [ ] Pass `config` (or `config |> SettingsConfig.toFullConfig`) to `generateReport`
+- [ ] Ensure `dotnet build` succeeds
+- [ ] Ensure `dotnet run` works end-to-end
+
+#### Step 5 — Update existing tests
+- [ ] In `RalCalculatorTests.fs`: replace all `RalConfig` / `createDefaultConfig` references with `SettingsConfig.defaultSettings` + `toFullConfig`
+- [ ] In `ForfettarioCalculatorTests.fs`: replace `defaultConfig` with `SettingsConfig.defaultSettings`
+- [ ] Ensure all existing tests still pass (`dotnet test`)
+
+#### Step 6 — Add `SettingsManager` tests
+- [ ] Create `code/tests/PartitaIva.Tests/SettingsManagerTests.fs`
+- [ ] Test: `Load()` with no file → returns `defaultSettings`
+- [ ] Test: `Load(path)` with valid JSON → returns parsed config
+- [ ] Test: `Load(path)` with invalid JSON → returns `defaultSettings`
+- [ ] Test: `Load(path)` with constraint violation (e.g. negative years) → returns `defaultSettings`
+- [ ] Test: `Save(config, path)` then `Load(path)` → round-trip equality
+- [ ] Test: `validate` returns errors for each constraint
+- [ ] Test: `toFullConfig` derives correct rates for years ≤ 5 and > 5
+- [ ] Add `SettingsManagerTests.fs` to `PartitaIva.Tests.fsproj`
+
+#### Step 7 — Documentation
+- [ ] Add a "Configuration" section to `README.md` explaining `settings.json` location, fields, and example
+- [ ] Add a sample `settings.json` file to `code/src/PartitaIva.Console/` (copied to output on build)
 
 ### Notes
 
 | Topic | Details |
 |---|---|
-| JSON serializer | `System.Text.Json` — ships with .NET 10, zero dependencies |
-| Env var name | `PARTITAIVA_SETTINGS_FILE` — high precedence over filesystem search |
-| Field naming | JSON uses camelCase; F# records use PascalCase — `System.Text.Json` handles via `JsonNamingPolicy.CamelCase` |
-| `desiredRalEur` | **Removed** — this is an input mode (`OfTargetRal`/`OfDailyNet`), not a persistent setting |
-| `settingsFile` | **Removed** — path resolution is a loader concern, not a schema field |
-| Two config types | `ForfettarioConfig` (live) vs `RalConfig`/`FullConfig` (tests only) — must reconcile before loader can feed both |
-| `Program.fs` gap | CLI uses `ForfettarioCalculator.generateReport`; `RalCalculator` is not wired in — decide which is authoritative |
-| Migration path | After JSON is stable, add `YamlDotNet` support behind a feature flag if requested |
-| Related backlog | CLI Enhancement will consume this config object for flag overrides |
+| JSON serializer | `System.Text.Json` — ships with .NET 10, zero external dependencies |
+| JSON options | `JsonSerializerOptions(PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true, PropertyNameCaseInsensitive = true)` |
+| Env var | `PARTITAIVA_SETTINGS_FILE` — absolute or relative path to settings.json |
+| ATECO lookup | Map from ATECO code string → coefficient decimal. Seed with `62.01 → 0.67m`. See `ATECO.md` for full table. |
+| `desiredRalEur` | NOT a setting — it's a runtime input mode (`OfTargetRal`/`OfDailyNet`) |
+| `settingsFile` | NOT in schema — path resolution is a `SettingsManager` concern |
+| Existing tests | 14 tests in `RalCalculatorTests.fs`, 4 in `ForfettarioCalculatorTests.fs` — all must pass after refactor |
+| Build commands | `cd code && dotnet build` / `dotnet test` / `dotnet run --project src/PartitaIva.Console` |
+| Related backlog | CLI Enhancement will call `SettingsManager.Load()` then override individual fields from CLI flags |
 
 ---
 
