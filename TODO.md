@@ -1,6 +1,16 @@
 # TODO
 
-## Completed
+## Pending
+
+### Tests
+- [ ] Fix failing tests: €300/day net produces annual gross (~€99k) exceeding €85k cap
+  - Adjust assertion expectations or reduce target amount
+- [ ] Migrate remaining NUnit `Assert.That` calls to Unquote syntax consistently
+- [ ] Resolve MSB3277 FSharp.Core version conflict between SDK-provided (10.1) and NuGet (6.0)
+
+---
+
+## All Done (in order of completion)
 
 ### Step 1 – Translate `Forfettario.md` to Italian
 - [x] Full Italian guide covering regime features, coefficients, inverse calculation method
@@ -16,14 +26,6 @@
 
 ### Step 3 – Test Infrastructure
 - [x] F# + NUnit tests discovered by VS Test Explorer ✅
-- [ ] Fix failing tests: €300/day net produces annual gross (~€99k) exceeding €85k cap
-  - Adjust assertion expectations or reduce target amount
-- [ ] Migrate remaining NUnit `Assert.That` calls to Unquote syntax consistently
-- [ ] Resolve MSB3277 FSharp.Core version conflict between SDK-provided (10.1) and NuGet (6.0)
-
----
-
-## Done
 
 ### Phase 1: Foundation
 - [x] Initialize Local Git Repository
