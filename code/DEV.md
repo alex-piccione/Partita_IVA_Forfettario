@@ -13,3 +13,7 @@ The primary goal of this documentation is to serve as a reference for understand
 
 ## Technical Notes for Agents
 **CRITICAL:** This project uses **LOCAL GIT ONLY**. There is no remote repository configured. All version control history exists solely within the local `.git` folder of this workspace. Please do not attempt to push to any remote origin unless explicitly instructed otherwise.
+
+
+## UI
+For now is pure Console, we will add a Windows desktop App later.
