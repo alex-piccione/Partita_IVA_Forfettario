@@ -1,41 +1,32 @@
 # TODO
 
 
-## In progress
+## Done
 
----
+### RAL Calculator Implementation
+- [x] Create RalCalculator.fs module with RAL computation logic
+- [x] Implement forward mode: OfTargetRal (desired RAL → all derived figures)
+- [x] Implement backward mode: OfDailyNet (daily net → find equivalent RAL)
+- [x] Add cost deduction logic with proper caps
+- [x] Create RalConfig, FullConfig, and RalResult types
+- [x] Add resolveSubstituteTaxRate and resolveInpsRate helper functions
+- [x] Create RalCalculatorTests.fs with 14 comprehensive tests
+- [x] Verify RAL calculations work correctly for various scenarios
 
-
-
-## Backlog
-
-### Calculate equivalent RAL (Retribuzione Annua Lorda) for a job that is paid N EUR net 
-
-
-- Create a function in Core to set some base Settings in settings.yml or JSON if simpler:
-  - Desired RAL (in EUR)
-  - Years of Partita IVA (to calculate if the acces is possible)
-  - Fatturato of previous year.. or wathever value is required for access the Regime Forfettario
-  - Days of work/holidays. I think the default is 220 days of work for year and 2.5 days of holidays/permission accumulated every month.
-  - Total annual General costs for material (computer, software, subscription to services)
-  - ATECO code
-
-- Create an ATECO code file (ATECO.md) for reference. 
-  Put there some values and info for software developer.
-
-- Create a function to "Calculate the equivalent RAL for N EUR per day as salary"
-  The function will use the settings to calculate the income and the Regime Forfetatrio ruleas and law (taxes, imps, costs)
-
----
-
-## Done 
+### Refactor: Naming and Test Organization
+- [x] Rename Module.fs to ForfettarioCalculator.fs
+- [x] Rename module PartitaIva.Core.Calculator to PartitaIva.Core.ForfettarioCalculator
+- [x] Split Spec.fs into ForfettarioCalculator.fs (4 tests) and RalCalculator.fs (14 tests)
+- [x] Update test modules to ForfettarioCalculatorTests and RalCalculatorTests
+- [x] Fix Program.fs to use new module name
+- [x] Add RalCalculator.fs to PartitaIva.Core.fsproj compilation list
 
 ### Step 1 – Translate `Forfettario.md` to Italian
 - [x] Full Italian guide covering regime features, coefficients, inverse calculation method
 
 ### Step 2 – Rewrite Core Engine & CLI
 - [x] Correct formulas: reddito imponibile, INPS deduction, substitute tax application
-- [x] Inverse solver: `calculateGrossFromNet(net, config)` 
+- [x] Inverse solver: `calculateGrossFromNet(net, config)`
 - [x] Annualization helper with working-day dilution factor
 - [x] €85,000 threshold validation
 - [x] Updated CLI (`Program.fs`) to use new API and print full report
@@ -54,3 +45,26 @@
 - [x] Scaffold .NET Solution structure (`.slnx`, `/src`, `/tests`)
 - [x] Implement Central Package Management (`Directory.Build.props`, `Directory.Packages.props`)
 - [x] Configure Target Framework to `.NET 10` (FSharp.Core v10.1.302)
+
+## In progress
+
+---
+
+
+
+## Backlog
+
+### ATECO Code Reference
+- [ ] Create ATECO.md file with reference values and info for software developer (ATECO code 62.01)
+
+### Settings Configuration
+- [ ] Create a function to load settings from settings.yml or JSON
+  - Desired RAL (in EUR)
+  - Years of Partita IVA (to calculate if the access is possible)
+  - Fatturato of previous year (required for access to Regime Forfettario)
+  - Days of work/holidays (default 220 work days, 2.5 holidays/month)
+  - Total annual General costs for material (computer, software, services)
+  - ATECO code
+
+### CLI Enhancement
+- [ ] Add CLI flags to override default configuration values
