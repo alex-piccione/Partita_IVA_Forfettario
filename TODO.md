@@ -1,10 +1,59 @@
 # TODO
 
 
-## In progress
+## In Progress: Settings Configuration
 
+**Goal:** Externalize all calculator parameters into a configurable settings file so users can tweak RAL target, work days, costs, ATECO code, etc. without recompiling.
 
+### Context / Mental Picture
 
+The current app hard-codes defaults inside `Program.fs` and/or module-level constants. We want:
+
+```json
+{
+  "desiredRalEur": 60000,
+  "yearsOfPartitaIva": 4,
+  "previousYearFatturato": 75000,
+  "workDaysPerYear": 220,
+  "holidaysPerMonth": 2.5,
+  "annualGeneralCostsEur": 3000,
+  "atecoCode": "62.01",
+  "settingsFile": "/path/to/settings.json"
+}
+```
+
+On startup the app loads this file if present; missing keys fall back to sensible defaults. This feeds directly into every calculator call (`OfTargetRal`, `OfDailyNet`).
+
+**Tech stack considerations:**
+- F# ships with `System.Text.Json` — sufficient for flat POCOs/DUs. No external NuGet needed at first pass.
+- Alternative: `YamlDotNet` if we prefer `.yml`. Start with JSON; swap layer later if needed.
+- Config path resolution: try `<exe-dir>/settings.json` → `%APPDATA%/PartitaIVA/settings.json` (Windows) or `$XDG_CONFIG_HOME/PartitaIVA/settings.json` (Linux/macOS).
+
+### Steps
+
+- [ ] Design & implement `SettingsConfig` record type in `PartitaIva.Core`
+  - All fields nullable or with default via `Option<_>` pattern
+  - Validate constraints (fatturato ≤ €85k, years ≥ 0, etc.)
+- [ ] Create `SettingsLoader.loadFromFile : string -> Result<SettingsConfig, string list>`
+  - Uses `System.Text.Json.JsonSerializer.DeserializeAsync`
+  - Returns validation errors alongside parsed data
+- [ ] Build fallback chain: explicit path arg → env var → user config dir → embedded defaults
+- [ ] Integrate into `Program.fs`: replace hardcoded values with loaded+merged config
+- [ ] Add `dotnet run --help` output showing which flags are supported (preview for #CLI Enhancement)
+- [ ] Unit tests covering: valid file, missing file, invalid JSON, constraint violations, merge order
+- [ ] Document usage in README.md (where to put the file, example content)
+
+### Notes
+
+| Topic | Details |
+|---|---|
+| JSON serializer | `System.Text.Json` — ship with .NET 10, zero dependencies |
+| Nullable handling | Use `JsonNumberHandling.WriteAsString` only if needed; most fields are numeric |
+| Env var name | `PARTITAIVA_SETTINGS_FILE` — high precedence over filesystem search |
+| Migration path | After JSON is stable, add `YamlDotNet` support behind a feature flag if requested |
+| Related backlog items | CLI Enhancement (#3) will consume this config object for flag overrides |
+
+---
 
 
 ## Backlog
