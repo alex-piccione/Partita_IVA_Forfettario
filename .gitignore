@@ -1,0 +1,29 @@
+## Build results
+bin/
+obj/
+
+## Visual Studio / IDE
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+## F# specific
+*.fsi.js
+*.js
+*.map
+
+## NuGet packages
+packages/
+*.nupkg
+*.snupkg
+
+## OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+## Local settings
+local.settings.json
+appsettings.Development.*
