@@ -9,18 +9,6 @@
 
 ## Backlog
 
-### ATECO Code Reference
-- [ ] Create ATECO.md file with reference values and info for software developer (ATECO code 62.01)
-
-### Settings Configuration
-- [ ] Create a function to load settings from settings.yml or JSON
-  - Desired RAL (in EUR)
-  - Years of Partita IVA (to calculate if the access is possible)
-  - Fatturato of previous year (required for access to Regime Forfettario)
-  - Days of work/holidays (default 220 work days, 2.5 holidays/month)
-  - Total annual General costs for material (computer, software, services)
-  - ATECO code
-
 ### Backward Calculator Convergence Analysis
 - [x] Add convergence analysis notes to backlog (epsilon exit strategy documented)
 - [ ] Fix binary search termination condition in `OfDailyNet`
@@ -33,6 +21,9 @@
 - [ ] Add CLI flags to override default configuration values
 
 ## Done
+
+### ATECO Code Reference
+- [x] Create ATECO.md file with reference values and info for software developer (ATECO code 62.01)
 
 ### RAL Calculator Implementation
 - [x] Create RalCalculator.fs module with RAL computation logic
@@ -60,7 +51,7 @@
 - [x] Inverse solver: `calculateGrossFromNet(net, config)`
 - [x] Annualization helper with working-day dilution factor
 - [x] €85,000 threshold validation
-- [x] Updated CLI (`Program.fs`) to use new API and print full report
+- [x] Updated CLI (`Program.fs`) to match API and print full report
 - [x] `dotnet build` succeeds across all projects
 - [x] `dotnet run` executes console app correctly
 
