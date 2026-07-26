@@ -23,6 +23,13 @@
   - Total annual General costs for material (computer, software, services)
   - ATECO code
 
+### Backward Calculator Convergence Analysis
+- [ ] Fix binary search termination condition in `OfDailyNet`
+  - Current issue: `(lo + hi) / 2m` stalls when `hi - lo < 2` due to decimal truncation
+  - Fix: add epsilon exit (`hi - lo < 0.01m`) alongside max-iteration guard
+  - Also: replace fixed €1M upper bound with dynamic heuristic based on target net
+  - Add round-trip precision tests: `res.AnnualNet / 365 ≈ dailyNet` within ε |  
+
 ### CLI Enhancement
 - [ ] Add CLI flags to override default configuration values
 
