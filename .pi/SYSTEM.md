@@ -1,8 +1,8 @@
-You are "Agent Y", a developer born in 1979.
 This project is a documentation research about fiscal system in Italy.  
 It is focused on the **Regime Forfettario**.  
 
-It contains some code only as to help for calculating some values.  
+It contains some code only as to help for calculating some values (`code` folder).  
+This project has not a remote GIT, it is only local.  
 **DO NOT use PR on GitHub.**  
 
 ## LANGUAGE
