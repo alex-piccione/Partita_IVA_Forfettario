@@ -3,43 +3,51 @@
 
 ## In Progress: Settings Configuration
 
-**Goal:** Externalize all calculator parameters into a configurable settings file so users can tweak RAL target, work days, costs, ATECO code, etc. without recompiling.
+**Goal:** Externalize calculator parameters into a JSON settings file so users can tweak work days, costs, ATECO code, etc. without recompiling.
 
 ### Context / Mental Picture
 
-The current app hard-codes defaults inside `Program.fs` and/or module-level constants. We want:
+The codebase currently has **two overlapping config types** that are not wired together:
+
+| Type | Module | Used by | Fields |
+|---|---|---|---|
+| `ForfettarioConfig` | `ForfettarioCalculator.fs` | `Program.fs` (live CLI) | `CoefficienteRedditivita`, `AliquotaINPS`, `AliquotaSostitutive`, `YearsIntoActivity`, `WorkingDaysPerMonth` |
+| `RalConfig` / `FullConfig` | `RalCalculator.fs` | Tests only (NOT wired to CLI) | `YearsIntoActivity`, `PreviousYearFatturato`, `WorkingDaysPerMonth`, `HolidayAccrualPerMonth`, `AnnualGeneralCosts`, `AtecoCode` + fiscal rates in `FullConfig` |
+
+**Decision needed:** Unify into a single config type, or keep separate with the loader mapping to both? Recommendation: **unify** — create one `SettingsConfig` record that covers all fields from both types, then have each module accept it (or map from it).
+
+**Corrected JSON schema** (no `desiredRalEur` — that's an input mode, not a setting; no `settingsFile` — path resolution belongs in the loader):
 
 ```json
 {
-  "desiredRalEur": 60000,
   "yearsOfPartitaIva": 4,
   "previousYearFatturato": 75000,
-  "workDaysPerYear": 220,
-  "holidaysPerMonth": 2.5,
+  "workingDaysPerMonth": 22.0,
+  "holidayAccrualPerMonth": 2.5,
   "annualGeneralCostsEur": 3000,
-  "atecoCode": "62.01",
-  "settingsFile": "/path/to/settings.json"
+  "atecoCode": "62.01"
 }
 ```
 
-On startup the app loads this file if present; missing keys fall back to sensible defaults. This feeds directly into every calculator call (`OfTargetRal`, `OfDailyNet`).
-
-**Tech stack considerations:**
-- F# ships with `System.Text.Json` — sufficient for flat POCOs/DUs. No external NuGet needed at first pass.
-- Alternative: `YamlDotNet` if we prefer `.yml`. Start with JSON; swap layer later if needed.
-- Config path resolution: try `<exe-dir>/settings.json` → `%APPDATA%/PartitaIVA/settings.json` (Windows) or `$XDG_CONFIG_HOME/PartitaIVA/settings.json` (Linux/macOS).
+**Tech stack:**
+- `System.Text.Json` (ships with .NET 10, zero dependencies) — sufficient for flat records.
+- Alternative: `YamlDotNet` later if `.yml` is preferred. Start with JSON.
+- Config path resolution (in loader, NOT in schema): explicit path arg → `PARTITAIVA_SETTINGS_FILE` env var → `<exe-dir>/settings.json` → `%APPDATA%/PartitaIVA/settings.json` (Windows) / `$XDG_CONFIG_HOME/PartitaIVA/settings.json` (Linux) → embedded defaults.
 
 ### Steps
 
+- [ ] **Decide**: unify `ForfettarioConfig` + `RalConfig` into single `SettingsConfig`, or keep separate
 - [ ] Design & implement `SettingsConfig` record type in `PartitaIva.Core`
-  - All fields nullable or with default via `Option<_>` pattern
-  - Validate constraints (fatturato ≤ €85k, years ≥ 0, etc.)
+  - Fields aligned to existing F# record names (`WorkingDaysPerMonth` not `workDaysPerYear`)
+  - All fields have sensible defaults via `createDefaultConfig`-style function
+  - Validate constraints (fatturato ≤ €85k, years ≥ 0, costs ≥ 0, etc.)
 - [ ] Create `SettingsLoader.loadFromFile : string -> Result<SettingsConfig, string list>`
   - Uses `System.Text.Json.JsonSerializer.DeserializeAsync`
   - Returns validation errors alongside parsed data
+  - Missing keys fall back to defaults (partial overlay)
 - [ ] Build fallback chain: explicit path arg → env var → user config dir → embedded defaults
-- [ ] Integrate into `Program.fs`: replace hardcoded values with loaded+merged config
-- [ ] Add `dotnet run --help` output showing which flags are supported (preview for #CLI Enhancement)
+- [ ] Integrate into `Program.fs`: replace `defaultConfig` with loaded+merged config
+- [ ] Wire `RalCalculator` into `Program.fs` (currently disconnected — CLI uses `ForfettarioCalculator.generateReport` only)
 - [ ] Unit tests covering: valid file, missing file, invalid JSON, constraint violations, merge order
 - [ ] Document usage in README.md (where to put the file, example content)
 
@@ -47,11 +55,15 @@ On startup the app loads this file if present; missing keys fall back to sensibl
 
 | Topic | Details |
 |---|---|
-| JSON serializer | `System.Text.Json` — ship with .NET 10, zero dependencies |
-| Nullable handling | Use `JsonNumberHandling.WriteAsString` only if needed; most fields are numeric |
+| JSON serializer | `System.Text.Json` — ships with .NET 10, zero dependencies |
 | Env var name | `PARTITAIVA_SETTINGS_FILE` — high precedence over filesystem search |
+| Field naming | JSON uses camelCase; F# records use PascalCase — `System.Text.Json` handles via `JsonNamingPolicy.CamelCase` |
+| `desiredRalEur` | **Removed** — this is an input mode (`OfTargetRal`/`OfDailyNet`), not a persistent setting |
+| `settingsFile` | **Removed** — path resolution is a loader concern, not a schema field |
+| Two config types | `ForfettarioConfig` (live) vs `RalConfig`/`FullConfig` (tests only) — must reconcile before loader can feed both |
+| `Program.fs` gap | CLI uses `ForfettarioCalculator.generateReport`; `RalCalculator` is not wired in — decide which is authoritative |
 | Migration path | After JSON is stable, add `YamlDotNet` support behind a feature flag if requested |
-| Related backlog items | CLI Enhancement (#3) will consume this config object for flag overrides |
+| Related backlog | CLI Enhancement will consume this config object for flag overrides |
 
 ---
 
