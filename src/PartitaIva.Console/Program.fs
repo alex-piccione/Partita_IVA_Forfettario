@@ -1,4 +1,4 @@
-open PartitaIva.Core.Calculator
+open PartitaIva.Core.ForfettarioCalculator
 
 [<EntryPoint>]
 let main args =

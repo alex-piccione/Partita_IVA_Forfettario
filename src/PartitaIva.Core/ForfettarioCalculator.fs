@@ -1,4 +1,4 @@
-module PartitaIva.Core.Calculator
+module PartitaIva.Core.ForfettarioCalculator
 
 // ============================================================
 // Regime Forfettario Calculation Engine
