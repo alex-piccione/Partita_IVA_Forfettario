@@ -3,9 +3,7 @@
 
 ## In progress
 
-- [ ] **fix/backward-calculator-convergence** — Resolve convergence issue in the backward calculator (`OfDailyNet`). See branch `fix/backward-calculator-convergence`.
 
----No.
 
 
 
@@ -24,6 +22,7 @@
   - ATECO code
 
 ### Backward Calculator Convergence Analysis
+- [x] Add convergence analysis notes to backlog (epsilon exit strategy documented)
 - [ ] Fix binary search termination condition in `OfDailyNet`
   - Current issue: `(lo + hi) / 2m` stalls when `hi - lo < 2` due to decimal truncation
   - Fix: add epsilon exit (`hi - lo < 0.01m`) alongside max-iteration guard
