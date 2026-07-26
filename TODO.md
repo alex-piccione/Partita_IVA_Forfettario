@@ -1,11 +1,34 @@
 # TODO
 
-## Pending
 
+## In progress
 
 ---
 
-## All Done (in order of completion)
+
+
+## Backlog
+
+### Calculate equivalent RAL (Retribuzione Annua Lorda) for a job that is paid N EUR net 
+
+
+- Create a function in Core to set some base Settings in settings.yml or JSON if simpler:
+  - Desired RAL (in EUR)
+  - Years of Partita IVA (to calculate if the acces is possible)
+  - Fatturato of previous year.. or wathever value is required for access the Regime Forfettario
+  - Days of work/holidays. I think the default is 220 days of work for year and 2.5 days of holidays/permission accumulated every month.
+  - Total annual General costs for material (computer, software, subscription to services)
+  - ATECO code
+
+- Create an ATECO code file (ATECO.md) for reference. 
+  Put there some values and info for software developer.
+
+- Create a function to "Calculate the equivalent RAL for N EUR per day as salary"
+  The function will use the settings to calculate the income and the Regime Forfetatrio ruleas and law (taxes, imps, costs)
+
+---
+
+## Done 
 
 ### Step 1 – Translate `Forfettario.md` to Italian
 - [x] Full Italian guide covering regime features, coefficients, inverse calculation method
