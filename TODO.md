@@ -3,13 +3,13 @@
 
 ## In Progress: Settings Configuration
 
-**Goal:** Create a single `SettingsManager` module that reads and writes `settings.json`. It is the **only** component responsible for configuration I/O. All calculator modules consume the unified `SettingsConfig` record it produces.
+**Goal:** Create a single `SettingsManager` module that reads and writes `settings.json`. It is the **only** component responsible for configuration I/O. All calculator modules consume the unified `Settings` record it produces.
 
 ### Architecture Decision (FINAL)
 
-**One `SettingsManager` module. One `SettingsConfig` record. No alternatives.**
+**One `SettingsManager` module. One `SettingsValidator` module producing `Settings`. No alternatives.**
 
-The existing two config types (`ForfettarioConfig` in `ForfettarioCalculator.fs`, `RalConfig`/`FullConfig` in `RalCalculator.fs`) will be **replaced** by a single unified `SettingsConfig`. The calculator modules will be refactored to accept `SettingsConfig` directly (or a derived `FullConfig` built from it).
+The existing two config types (`ForfettarioConfig` in `ForfettarioCalculator.fs`, `RalConfig`/`FullConfig` in `RalCalculator.fs`) will be **replaced** by a single unified `Settings`. Calculator modules will consume `Settings` directly (or a derived `FullConfig`).
 
 ### What Goes in settings.json vs. What Is Derived
 
@@ -55,54 +55,45 @@ Priority order (first match wins):
 
 ### Steps
 
-#### Step 1 — Create `SettingsConfig` record
-- [ ] Create new file: `code/src/PartitaIva.Core/SettingsConfig.fs`
-- [ ] Define `SettingsConfig` record with the 6 user-provided fields listed above
-- [ ] Define `defaultSettings : SettingsConfig` with the default values listed above
-- [ ] Define `validate : SettingsConfig -> Result<SettingsConfig, string list>`:
-  - `YearsOfPartitaIva >= 0` — error: "Years must be >= 0"
-  - `PreviousYearFatturato >= 0m` — error: "Fatturato must be >= 0"
-  - `WorkingDaysPerMonth > 0.0` — error: "Working days must be > 0"
-  - `HolidayAccrualPerMonth >= 0.0` — error: "Holiday accrual must be >= 0"
-  - `AnnualGeneralCosts >= 0m` — error: "Costs must be >= 0"
-  - `AtecoCode` must be a known code (check against ATECO lookup) — error: "Unknown ATECO code"
-- [ ] Define `toFullConfig : SettingsConfig -> FullConfig` that derives `CoefficienteRedditivita`, `AliquotaINPS`, `AliquotaSostitutive` from the user fields
-- [ ] Add `SettingsConfig.fs` to `PartitaIva.Core.fsproj` compilation list (before `RalCalculator.fs` and `ForfettarioCalculator.fs`)
+#### Step 1 — Create `Settings` type & validator ✅ DONE
+- [x] Created `code/src/PartitaIva.Core/Settings.fs`
+- [x] Defined `Settings` record with 6 user-provided fields
+- [x] Defined `defaultSettings`, `validate`, and rate helpers (`resolveCoefficient`, etc.)
+- [x] Moved rate resolution helpers out of RalCalculator into `SettingsValidator` module
+- [x] Removed duplicate `FullConfig`; kept only in RalCalculator.fs
+- [x] Clean up PartitaIva.Core.fsproj (remove explicit `<Compile Include="...">` duplicates)
 
-#### Step 2 — Create `SettingsManager` module
-- [ ] Create new file: `code/src/PartitaIva.Core/SettingsManager.fs`
-- [ ] Implement `Load : ?path:string -> SettingsConfig`:
+#### Step 2 — Create `SettingsManager` module ✅ DONE
+- [x] Create new file: `code/src/PartitaIva.Core/SettingsManager.fs`
+- [x] Implement `Load : path:string option -> Settings`:
   - Resolve file path using the 4-step priority order above
   - If file exists: deserialize with `System.Text.Json` (`JsonNamingPolicy.CamelCase`, case-insensitive)
   - If file missing or invalid: return `defaultSettings` (log warning to stderr)
   - Run `validate` on the result; if validation fails, return `defaultSettings` and log errors to stderr
-- [ ] Implement `Save : SettingsConfig * ?path:string -> unit`:
-  - Resolve file path (same priority, but if no path found, use `AppContext.BaseDirectory/settings.json`)
-  - Serialize with `System.Text.Json` (`WriteIndented = true`, `JsonNamingPolicy.CamelCase`)
-  - Write to disk
-- [ ] Add `SettingsManager.fs` to `PartitaIva.Core.fsproj` compilation list (after `SettingsConfig.fs`)
+- [x] Implement `Save : config:Settings * path:string option -> unit`
+- [x] Added to wildcard compile list
 
-#### Step 3 — Refactor calculator modules to use `SettingsConfig`
+#### Step 3 — Refactor calculator modules to use `Settings`
 - [ ] In `ForfettarioCalculator.fs`:
   - Remove `ForfettarioConfig` type and `defaultConfig` value
-  - Change `generateReport` signature to accept `SettingsConfig` (or `FullConfig`)
-  - Use `SettingsConfig.toFullConfig` to get derived rates internally
+  - Change `generateReport` signature to accept `Settings`
+  - Use `SettingsValidator.resolveCoefficient` etc.
 - [ ] In `RalCalculator.fs`:
-  - Remove `RalConfig` type (keep `FullConfig` — it wraps `SettingsConfig` + derived rates)
-  - Change `FullConfig` to: `{ User: SettingsConfig; CoefficienteRedditivita: decimal; AliquotaINPS: decimal; AliquotaSostitutive: decimal }`
-  - Update `computeRal` and all functions that referenced `RalConfig` fields to use `SettingsConfig` fields
-  - Remove `createDefaultConfig` (replaced by `SettingsConfig.defaultSettings`)
-  - Keep `resolveSubstituteTaxRate` and `resolveInpsRate` (used by `toFullConfig`)
+  - Remove `RalConfig` type (keep `FullConfig` wrapping `Settings` + derived rates)
+
+  - Update `computeRal` to read fields from `Settings.User`
+  - Replace `createDefaultConfig` with `SettingsValidator.defaultSettings`
+  - Move rate helpers into `SettingsValidator` module
 
 #### Step 4 — Wire `Program.fs` to use `SettingsManager`
 - [ ] Replace `let config = defaultConfig` with `let config = SettingsManager.Load()`
-- [ ] Pass `config` (or `config |> SettingsConfig.toFullConfig`) to `generateReport`
+- [ ] Pass `settings` directly to `generateReport`
 - [ ] Ensure `dotnet build` succeeds
 - [ ] Ensure `dotnet run` works end-to-end
 
 #### Step 5 — Update existing tests
-- [ ] In `RalCalculatorTests.fs`: replace all `RalConfig` / `createDefaultConfig` references with `SettingsConfig.defaultSettings` + `toFullConfig`
-- [ ] In `ForfettarioCalculatorTests.fs`: replace `defaultConfig` with `SettingsConfig.defaultSettings`
+- [ ] In `RalCalculatorTests.fs`: replace old config types with `SettingsValidator.defaultSettings`
+- [ ] In `ForfettarioCalculatorTests.fs`: replace `defaultConfig` with `SettingsValidator.defaultSettings`
 - [ ] Ensure all existing tests still pass (`dotnet test`)
 
 #### Step 6 — Add `SettingsManager` tests
@@ -113,7 +104,7 @@ Priority order (first match wins):
 - [ ] Test: `Load(path)` with constraint violation (e.g. negative years) → returns `defaultSettings`
 - [ ] Test: `Save(config, path)` then `Load(path)` → round-trip equality
 - [ ] Test: `validate` returns errors for each constraint
-- [ ] Test: `toFullConfig` derives correct rates for years ≤ 5 and > 5
+- [ ] Test: `SettingsValidator.resolve*` derive correct rates for years ≤ 5 and > 5
 - [ ] Add `SettingsManagerTests.fs` to `PartitaIva.Tests.fsproj`
 
 #### Step 7 — Documentation
@@ -150,50 +141,10 @@ Priority order (first match wins):
 ### CLI Enhancement
 - [ ] Add CLI flags to override default configuration values
 
+
 ## Done
 
-### ATECO Code Reference
-- [x] Create ATECO.md file with reference values and info for software developer (ATECO code 62.01)
-
-### RAL Calculator Implementation
-- [x] Create RalCalculator.fs module with RAL computation logic
-- [x] Implement forward mode: OfTargetRal (desired RAL → all derived figures)
-- [x] Implement backward mode: OfDailyNet (daily net → find equivalent RAL)
-- [x] Add cost deduction logic with proper caps
-- [x] Create RalConfig, FullConfig, and RalResult types
-- [x] Add resolveSubstituteTaxRate and resolveInpsRate helper functions
-- [x] Create RalCalculatorTests.fs with 14 comprehensive tests
-- [x] Verify RAL calculations work correctly for various scenarios
-
-### Refactor: Naming and Test Organization
-- [x] Rename Module.fs to ForfettarioCalculator.fs
-- [x] Rename module PartitaIva.Core.Calculator to PartitaIva.Core.ForfettarioCalculator
-- [x] Split Spec.fs into ForfettarioCalculator.fs (4 tests) and RalCalculator.fs (14 tests)
-- [x] Update test modules to ForfettarioCalculatorTests and RalCalculatorTests
-- [x] Fix Program.fs to use new module name
-- [x] Add RalCalculator.fs to PartitaIva.Core.fsproj compilation list
-
-### Step 1 – Translate `Forfettario.md` to Italian
-- [x] Full Italian guide covering regime features, coefficients, inverse calculation method
-
-### Step 2 – Rewrite Core Engine & CLI
-- [x] Correct formulas: reddito imponibile, INPS deduction, substitute tax application
-- [x] Inverse solver: `calculateGrossFromNet(net, config)`
-- [x] Annualization helper with working-day dilution factor
-- [x] €85,000 threshold validation
-- [x] Updated CLI (`Program.fs`) to match API and print full report
-- [x] `dotnet build` succeeds across all projects
-- [x] `dotnet run` executes console app correctly
-
-### Step 3 – Test Infrastructure
-- [x] F# + NUnit tests discovered by VS Test Explorer ✅
-- [x] Fix failing tests: adjusted expectations (€300/day → ~€99k > €85k cap)
-- [x] Migrated all asserts to Unquote `<test <@ ... @>>` syntax
-- [x] Resolved MSB3277 FSharp.Core version conflict via explicit package refs
-
-### Phase 1: Foundation
-- [x] Initialize Local Git Repository
-- [x] Create README.md and TODO.md
-- [x] Scaffold .NET Solution structure (`.slnx`, `/src`, `/tests`)
-- [x] Implement Central Package Management (`Directory.Build.props`, `Directory.Packages.props`)
-- [x] Configure Target Framework to `.NET 10` (FSharp.Core v10.1.302)
+1. Creation of project
+2. Setup tests infrastructure
+3. Rewrote Core engine
+4. RAL Calculator implementation

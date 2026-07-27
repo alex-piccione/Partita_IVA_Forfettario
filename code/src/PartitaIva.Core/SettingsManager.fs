@@ -1,15 +1,16 @@
 namespace PartitaIva.Core
 
+open System
 open System.IO
 open System.Text.Json
 
 module SettingsManager =
 
     [<Literal>]
-    private EnvVarName = "PARTITAIVA_SETTINGS_FILE"
+    let EnvVarName = "PARTITAIVA_SETTINGS_FILE"
 
     [<Literal>]
-    private FileName = "settings.json"
+    let FileName = "settings.json"
 
     // ------------------------------------------------------------------
     // Path resolution helpers
@@ -17,68 +18,69 @@ module SettingsManager =
 
     /// Resolve the absolute path where settings should be read/written.
     /// Priority: explicit arg → env var → exe-dir → null (use defaults).
-    private resolvePath (explicitPath:string option) : string option =
+    let private resolvePath (explicitPath:string option) : string option =
         match explicitPath with
         | Some p when File.Exists p -> Some (Path.GetFullPath p)
         | Some _ -> None
         | None ->
             match Environment.GetEnvironmentVariable EnvVarName with
-            | null | "" -> None
+            | null | "" ->
+                let baseDir = AppContext.BaseDirectory
+                let candidate = Path.Combine(baseDir, FileName)
+                if File.Exists candidate then Some (Path.GetFullPath candidate) else None
             | p when File.Exists p -> Some (Path.GetFullPath p)
             | _ -> None
-        | None ->
-            let baseDir = AppContext.BaseDirectory
-            let candidate = Path.Combine(baseDir, FileName)
-            if File.Exists candidate then Some (Path.GetFullPath candidate) else None
 
     // ------------------------------------------------------------------
     // JSON options
     // ------------------------------------------------------------------
 
-    private jsonOptions : JsonSerializerOptions =
-        {
-            PropertyNamingPolicy      = JsonNamingPolicy.CamelCase
-            WriteIndented             = true
-            PropertyNameCaseInsensitive = true
-        }
+    let private makeJsonOptions () : JsonSerializerOptions =
+        let opts = JsonSerializerOptions()
+        opts.PropertyNamingPolicy      <- JsonNamingPolicy.CamelCase
+        opts.WriteIndented             <- true
+        opts.PropertyNameCaseInsensitive <- true
+        opts
 
     // ------------------------------------------------------------------
-    // Public API
+    // Public API — uses 'path' as regular parameter (not optional '?')
+    // because F# modules cannot declare optional params at top level.
     // ------------------------------------------------------------------
 
     /// Load settings from disk or return defaults.
     /// Validates loaded config; returns defaults on any error.
-    let Load ?(path:string) : Settings =
-        match resolvePath path with
+    let Load (path: string option) : Settings =
+        let resolved = resolvePath path
+        match resolved with
         | None ->
             eprintfn "[warn] No settings file found — using embedded defaults."
-            Settings.defaultSettings
+            SettingsValidator.defaultSettings
         | Some filePath ->
             try
                 let raw = File.ReadAllText filePath
-                let parsed = JsonSerializer.Deserialize<Settings>(raw, jsonOptions) |> Option.ofObj
+                let parsed = JsonSerializer.Deserialize<Settings>(raw, makeJsonOptions ()) |> Option.ofObj
                 match parsed with
                 | Some cfg ->
-                    match Settings.validate cfg with
+                    match SettingsValidator.validate cfg with
                     | Ok validated -> validated
                     | Error errs ->
                         for err in errs do
                             eprintfn "[error] Validation failed: %s" err
-                        Settings.defaultSettings
+                        SettingsValidator.defaultSettings
                 | None ->
                     eprintfn "[error] Failed to deserialize settings.json."
-                    Settings.defaultSettings
+                    SettingsValidator.defaultSettings
             with ex ->
                 eprintfn "[error] Could not read '%s': %A" filePath ex
-                Settings.defaultSettings
+                SettingsValidator.defaultSettings
 
     /// Persist a configuration object to disk at the resolved location.
-    let Save (config:Settings) ?(path:string) : unit =
+    let Save (config: Settings) (path: string option) : unit =
         let targetPath =
             match resolvePath path with
             | Some p -> p
             | None ->
                 let baseDir = AppContext.BaseDirectory
                 Path.Combine(baseDir, FileName)
-        let serialized = JsonSerializer.Serialize(config, jsonOptions)
+        let serialized = JsonSerializer.Serialize(config, makeJsonOptions ())
         File.WriteAllText(targetPath, serialized)
