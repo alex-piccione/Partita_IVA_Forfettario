@@ -12,9 +12,13 @@
 - `Program.fs` rewritten from raw `Console.ReadLine()` to Spectre.Console interactive flow
 - ATECO coefficient lookup centralized in `SettingsValidator`
 
-### Fixed
-- (none)
+### Changed
+- **Unified calculators to use `Settings`** — `ForfettarioCalculator` and `RalCalculator` no longer have standalone config types; they accept `Settings` and derive rates from `SettingsValidator`
+- `Program.fs` calculator now uses user's saved settings instead of `defaultConfig`
+- `.fsproj` compilation order fixed (Settings must compile before calculators)
 
 ### Removed
-- `ForfettarioConfig`, `RalConfig` standalone config types (superseded by `Settings`)
+- `ForfettarioConfig`, `RalConfig`, `defaultConfig`, `createDefaultConfig` — superseded by unified `Settings` type
+- `getINPSRate`, `getSubstituteTaxRate` from `ForfettarioCalculator` (duplicates of `SettingsValidator`)
+- `resolveSubstituteTaxRate`, `resolveInpsRate` from `RalCalculator` (duplicates of `SettingsValidator`)
 - `feat/03_menu_settings` (Mire TUI — abandoned due to runtime `DllNotFoundException`)
