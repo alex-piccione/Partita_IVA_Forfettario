@@ -148,7 +148,7 @@ let saveRalReport (res: RalResult) (settings: Settings) (outputPath: string) : u
                     addRow "Reddito Imponibile" $"{res.RedditoImponibile:F2} EUR"
                     addRow "Contributi INPS" $"{res.InpsContributions:F2} EUR"
                     addRow "Imposta Sostitutiva" $"{res.SubstituteTax:F2} EUR"
-                    addRow "NET Annuo" $"{res.AnnualNet:F2} EUR"
+                    addRow "Netto Annuo" $"{res.AnnualNet:F2} EUR"
                     addRow "Sotto soglia 85k EUR" thresholdText
                 ) |> ignore
 
@@ -171,7 +171,7 @@ let saveRalReport (res: RalResult) (settings: Settings) (outputPath: string) : u
 
                     let dailyNet = res.InputDailyNet |> Option.defaultValue 0m
 
-                    addRow "NET Giornaliero" $"{dailyNet:F2} EUR"
+                    addRow "Netto Giornaliero" $"{dailyNet:F2} EUR"
                     addRow "Giorni lavorativi/anno" $"{settings.EffectiveWorkdaysPerYear}"
                     addRow "Codice ATECO" settings.AtecoCode
                     addRow "Coefficiente redditivita" $"{coeff:P0}"

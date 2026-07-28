@@ -143,7 +143,7 @@ let private displayResults (targetDailyNet: decimal) (settings: Settings) =
     resultTable.AddRow("Reddito Imponibile", $"{report.EstimatedRedditoImponibile:F2} EUR") |> ignore
     resultTable.AddRow("Contributi INPS", $"{report.EstimatedINPS:F2} EUR") |> ignore
     resultTable.AddRow("Imposta Sostitutiva", $"{report.EstimatedSubstituteTax:F2} EUR") |> ignore
-    resultTable.AddRow("NET Annuo", $"{report.EstimatedAnnualNet:F2} EUR") |> ignore
+    resultTable.AddRow("Netto Annuo", $"{report.EstimatedAnnualNet:F2} EUR") |> ignore
 
     let thresholdMarkup =
         if report.BelowThreshold then
@@ -171,7 +171,7 @@ let private displayResults (targetDailyNet: decimal) (settings: Settings) =
     let inps    = SettingsValidator.resolveInpsRate settings.YearsOfPartitaIva
     let taxRate = SettingsValidator.resolveSubstituteTaxRate settings.YearsOfPartitaIva
 
-    cfgTable.AddRow("NET Giornaliero (Tariffa Giornaliera)", $"{targetDailyNet:F2} EUR") |> ignore
+    cfgTable.AddRow("Netto Giornaliero (Tariffa Giornaliera)", $"{targetDailyNet:F2} EUR") |> ignore
     cfgTable.AddRow("Tariffa Oraria (8h)", $"{targetDailyNet / 8m:F2} EUR/h") |> ignore
     cfgTable.AddRow("Giorni lavorativi/anno", $"{settings.EffectiveWorkdaysPerYear}") |> ignore
     cfgTable.AddRow("Codice ATECO", settings.AtecoCode) |> ignore
