@@ -23,10 +23,12 @@
 - [ ] Validation test
 
 ### UX Polish
+- [x] **Settings editor: lighter description text** — Changed `[dim]` to `[grey89]` for better contrast.
 - [ ] **Settings editor: ESC to exit** — allow cancelling settings edit with ESC key (Spectre.Console `SelectionPrompt` supports it; need to research how for `TextPrompt`)
-- [ ] **Settings editor: lighter description text** — `AnsiConsole.MarkupLine("[dim]..."` is dark gray on black, barely readable. Change `[dim]` to `[grey]` or `[grey89]` for better contrast.
-- [ ] **Settings editor: show current value per field** — add a line like `[grey89]Valore courant: {current.X}[/]` before each prompt, so the user sees the existing value even if they blank the field
-- [ ] **Settings editor: summary preview upfront** — before prompting for each field, show a compact summary table of all current settings values (like a "review overview") so the user sees everything they're about to edit at a glance
+- [ ] **Settings editor: show current value per field** — add a line like `[grey89]Valore courant: {current.X}[/]` before each prompt
+- [ ] **Settings editor: summary preview upfront** — show a compact table of all current settings before prompting
+- [x] **Menu: rename "Calcola RAL" to "Calcola Fatturato e Netto"** — clearer description
+- [x] **Show hourly rate in report** — add "Tariffa Oraria (8h)" row from NET Giornaliero / 8
 
 ### PDF Output
 - [ ] **Make PDF output path configurable in Settings** — currently hardcoded as `~/.partitaiva/reports/` in three places in `Program.fs` (RAL report, ATECO list, regime info guide). Add an optional `PdfOutputDir: string option` field to `Settings`. If None, fall back to the current default (`Path.Combine(UserProfile, ".partitaiva", "reports")`). Update `SettingsEditor` to let user set/change this path.

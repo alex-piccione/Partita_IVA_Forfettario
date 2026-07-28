@@ -114,7 +114,7 @@ let private mainMenu () : string =
             PageSize = 10,
             HighlightStyle = Style(foreground = Color.Yellow, background = Color.Blue)
         ).AddChoices(
-            "Calcola RAL",
+            "Calcola Fatturato e Netto",
             "Codici ATECO",
             "Info Regime Forfettario",
             "Configura Parametri",
@@ -171,7 +171,8 @@ let private displayResults (targetDailyNet: decimal) (settings: Settings) =
     let inps    = SettingsValidator.resolveInpsRate settings.YearsOfPartitaIva
     let taxRate = SettingsValidator.resolveSubstituteTaxRate settings.YearsOfPartitaIva
 
-    cfgTable.AddRow("NET Giornaliero", $"{targetDailyNet:F2} EUR") |> ignore
+    cfgTable.AddRow("NET Giornaliero (Tariffa Giornaliera)", $"{targetDailyNet:F2} EUR") |> ignore
+    cfgTable.AddRow("Tariffa Oraria (8h)", $"{targetDailyNet / 8m:F2} EUR/h") |> ignore
     cfgTable.AddRow("Giorni lavorativi/anno", $"{settings.EffectiveWorkdaysPerYear}") |> ignore
     cfgTable.AddRow("Codice ATECO", settings.AtecoCode) |> ignore
     cfgTable.AddRow("Coefficiente redditivita", $"{coeff:P0}") |> ignore
@@ -204,7 +205,7 @@ let private displayResults (targetDailyNet: decimal) (settings: Settings) =
 // ============================================================
 
 let private runCalculatorInteractive (settings: Settings) =
-    AnsiConsole.Write(Rule("[bold green]Calcolo RAL[/]"))
+    AnsiConsole.Write(Rule("[bold green]Calcolo Fatturato e Netto[/]"))
 
     let targetDailyNet =
         AnsiConsole.Prompt(
@@ -356,7 +357,7 @@ let main args =
 
             while running do
                 match mainMenu () with
-                | "Calcola RAL" -> runCalculatorInteractive effectiveSettings
+                | "Calcola Fatturato e Netto" -> runCalculatorInteractive effectiveSettings
                 | "Codici ATECO" -> showAtecoCodes ()
                 | "Info Regime Forfettario" -> showRegimeInfo ()
                 | "Configura Parametri" -> SettingsEditor.editSettings effectiveSettings
