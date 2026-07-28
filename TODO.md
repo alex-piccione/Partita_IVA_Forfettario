@@ -2,20 +2,60 @@
 
 ---
 
+## In Progress: Implement Settings Manager Unit Tests
+
+**Goal:** Create comprehensive unit tests for the Settings Manager component to ensure data integrity and correct behavior of the settings persistence system.
+
+**Context / Mental Picture:** We're adding NUnit-based unit tests that cover:
+- Loading/saving settings round-trip operations
+- Validation logic for different setting values
+- Error handling when files are corrupted or missing
+- Edge cases such as empty settings, invalid paths, etc.
+
+**Steps:**
+1. Set up test project structure in solution
+2. Create basic test classes for SettingsManager
+3. Write round-trip loading/saving tests
+4. Add validation tests
+5. Test error conditions
+6. Run tests and verify coverage
+
+### Current Work Completed:
+- Created initial test file with basic Load/Save functionality
+- Added validation test skeleton
+
 ## Backlog
 
-### SettingsManager Tests
-- [ ] Load/save round-trip test
-- [ ] Validation test
+### Core Refactoring — Fix `ForfettarioCalculator`
+- [ ] **Fix formula: include costs** — `ForfettarioCalculator.generateReport` currently ignores `AnnualGeneralCosts`. Add cost deduction to the taxable base, matching `RalCalculator`'s formula.
+- [ ] **Rename `Report` type** → `ForfettarioResult` (the user finds "Report" misleading).
+- [ ] **Remove dead code** — the current `RalCalculator` module actually calculates **Forfettario** values (misnamed). After fixing `ForfettarioCalculator`, decide whether to keep or merge.
+
+### New — `RalCalculator` (Employee RAL)
+- [ ] **Implement proper employee RAL calculation** — from employee gross salary (RAL), compute:
+  - INPS worker contribution (~9.19%)
+  - INPS employer contribution (~23.81%)
+  - IRPEF (progressive brackets)
+  - Addizionali regionali / comunali
+  - Net annual take-home
+- [ ] **Return type**: `RalResult` with fields: Gross, Net, INPS Worker, INPS Employer, IRPEF, Addizionali, TFR
+- [ ] **Input mode**: `OfRal(gross)` (forward) and possibly `OfNet(targetNet)` (backward)
+
+### New — Comparison Feature
+- [ ] **Side-by-side comparison** — given a Forfettario scenario and an employee RAL scenario, show both results together
+- [ ] **Pie charts** — two charts showing Gross → deductions → Net for each regime
+- [ ] **Pension comparison** — highlight total pension contributions (Forfettario INPS vs Employee INPS worker+employer)
+- [ ] **Voluntary pension parameter** — add optional `VoluntaryPensionContribution` to `Settings`, shown as extra deduction in Forfettario view and factored into comparison
 
 ### UX Polish
 - [ ] **Settings editor: ESC to exit** — allow cancelling settings edit with ESC key (Spectre.Console `SelectionPrompt` supports it; need to research how for `TextPrompt`)
 - [ ] **Settings editor: show current value per field** — add a line like `[grey89]Valore courant: {current.X}[/]` before each prompt
 - [ ] **Settings editor: summary preview upfront** — show a compact table of all current settings before prompting
+- [ ] **Add costs row to TUI results** — show `Costi annui deducibili` in both Results and Parameters tables
 
 ### PDF Output
 - [ ] **Auto-open PDF after save** — after successfully generating a PDF (RAL report, ATECO list, or regime guide), open it with the OS default viewer (`xdg-open` on Linux, `open` on macOS, `explorer.exe /select,<file>` on Windows).
-- [ ] **Make PDF output path configurable in Settings** — currently hardcoded as `~/.partitaiva/reports/` in three places in `Program.fs` (RAL report, ATECO list, regime info guide). Add an optional `PdfOutputDir: string option` field to `Settings`. If None, fall back to the current default (`Path.Combine(UserProfile, ".partitaiva", "reports")`). Update `SettingsEditor` to let user set/change this path.
+- [ ] **Make PDF output path configurable in Settings** — currently hardcoded as `~/.partitaiva/reports/` in three places in `Program.fs`. Add an optional `PdfOutputDir: string option` field to `Settings`. If None, fall back to the current default (`Path.Combine(UserProfile, ".partitaiva", "reports")`). Update `SettingsEditor` to let user set/change this path.
 
 ## Done
 

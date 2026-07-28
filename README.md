@@ -1,17 +1,56 @@
-# Documentazione Partita IVA
+# Partita IVA — Calcolatore Regime Forfettario
 
-Questo progetto è una risorsa documentale dedicata alla comprensione del sistema fiscale italiano, con un focus specifico sul **Regime Forfettario**.  
-Gli strumenti software inclusi servono come supporto al calcolo di valori specifici derivanti dalle regole fiscali descritte.
+Strumento interattivo da terminale per calcolare e confrontare la convenienza del **Regime Forfettario** italiano.
 
-## Il Regime Forfettario
-Il Regime Forfettario è il regime agevolato per le persone fisiche che operano con attività commerciali o professionali entro determinate soglie di ricavi. Le sue caratteristiche principali includono l'esclusione dall'imposta sul valore aggiunto (IVA) e la tassazione tramite imposta sostitutiva.
+## Cosa fa
 
-Per una panoramica dettagliata delle regole, dei coefficienti di redditività e degli obblighi contributivi, consulta [Guida al Regime Forfettario](Forfettario.md).
+Tre casi d'uso principali:
 
-## Problemi Comuni: Fatturazione
-Un dubbio frequente riguarda come gestire i pagamenti tra professionisti e aziende. Ad esempio: **come fatturare 300€ netti a un'azienda?**
+### 1. Informazione
+- Consulta l'elenco dei **codici ATECO** con coefficienti di redditività
+- Leggi la **guida al Regime Forfettario** (requisiti, aliquote, soglie)
 
-In questa sezione analizzeremo come convertire l'importo desiderato dal netto al lordo considerando gli oneri previdenziali (es. INPS Gestione Separata) e l'eventuale ritenuta d'acconto.
+### 2. Calcolo Forfettario
+Partendo da un **netto giornaliero desiderato**, calcola:
+- **Fatturato (lordo)** annuo e giornaliero necessario
+- **Reddito imponibile** (fatturato × coefficiente ATECO)
+- **Contributi INPS** (26% Gestione Separata)
+- **Imposta sostitutiva** (5% primi 5 anni, 15% dal 6°)
+- **Netto annuo** risultante
+- Verifica soglia €85.000
 
----
-[Vedi la documentazione tecnica](./DEV.md)
+### 3. Confronto Forfettario vs Dipendente (in arrivo)
+Confronta una Partita IVA in Regime Forfettario con un rapporto di lavoro dipendente:
+- **Grafici a torta** — ripartizione di fatturato/RAL in deduzioni e netto
+- **Confronto pensionistico** — contributi INPS versati (lavoratore + ditta per il dipendente)
+- **Piano pensionistico volontario** — aggiungi un contributo volontario al Forfettario per compensare
+
+## Parametri configurabili
+
+| Parametro | Descrizione |
+|---|---|
+| Anni di attività | Determina aliquota sostitutiva (5% / 15%) |
+| Codice ATECO | Determina coefficiente di redditività |
+| Giorni lavorativi/anno | Per annualizzare la tariffa giornaliera |
+| Fatturato anno precedente | Per eventuali regole di continuità |
+| Costi annui deducibili | Spese generali deducibili dal reddito imponibile |
+| Contributo pensionistico volontario *(in arrivo)* | Per compensare la minor contribuzione INPS |
+
+## Tecnologie
+
+- **Linguaggio:** F# (.NET)
+- **Terminale UI:** Spectre.Console
+- **PDF Export:** QuestPDF
+- **Test:** NUnit + Unquote
+
+## Come eseguire
+
+```bash
+cd code
+dotnet run
+```
+
+**CLI (non interattivo):**
+```bash
+dotnet run -- --daily-net 150 --years 3 --ateco 62.01
+```
