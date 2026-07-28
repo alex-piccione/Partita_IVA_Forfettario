@@ -14,16 +14,7 @@
 
 The user enters a **daily net** (or annual) and gets: Fatturato (gross), INPS, Imposta Sostitutiva, Netto annuo.
 
-#### Task 2.1 — Rename `generateReport` → `calculateForfettario`
-**Branch:** `feat/06_rename_generatereport`
-**Goal:** Rename the function `generateReport` to `calculateForfettario` and update all callers.
-**File:** `code/src/PartitaIva.Core/ForfettarioCalculator.fs`
-- Rename the function `generateReport` to `calculateForfettario`.
-- Update ALL callers. Search with: `grep -rn "generateReport" code/` to find every reference.
-- Expected callers to update:
-  - `code/src/PartitaIva.Console/Program.fs` (the `displayResults` function calls `generateReport`)
-  - `code/tests/PartitaIva.Tests/ForfettarioCalculator.test.fs` (tests call `generateReport`)
-- After renaming, run `dotnet build` and `dotnet test` to verify.
+
 
 #### Task 2.2 — Expand `ForfettarioResult` to include all calculation parameters
 **File:** `code/src/PartitaIva.Core/ForfettarioCalculator.fs`
@@ -197,3 +188,4 @@ The user enters a Forfettario scenario (e.g. fatturato €65k) and an employee s
 15. UX Polish batch — colori, label italianizzate (NET → Netto), tariffa oraria
 16. Fix cost inclusion — `AnnualGeneralCosts` sottratto dal Reddito Imponibile nel calcolo forfettario
 17. Rename type `Report` → `ForfettarioResult` in `ForfettarioCalculator.fs`
+18. Rename `generateReport` → `calculateForfettario`, `TargetDailyNet` → `DailyNet`, `RequiredDailyGross` → `DailyGross`, `RequiredAnnualGross` → `AnnualGross`

@@ -5,6 +5,14 @@
 ### Fixed
 - **Cost inclusion in Forfettario calculator** — `generateReport` now subtracts `AnnualGeneralCosts` from taxable income (`Reddito Imponibile`) before applying INPS and substitute tax rates. Fixes overestimation of taxes.
 
+### Changed
+- **Field and function renames** — `generateReport` → `calculateForfettario`, `TargetDailyNet` → `DailyNet`, `RequiredDailyGross` → `DailyGross`, `RequiredAnnualGross` → `AnnualGross` in `ForfettarioCalculator.fs` and all callers.
+- **PDF terminology** — "RAL" → "Fatturato", "Netto Giornaliero" moved to first row in results, removed from params table.
+- **Italian culture** — `CultureInfo.DefaultThreadCurrentCulture` set to `it-IT` at startup for proper number formatting (comma decimal separator).
+- **Confirmation prompts** — `[y/n]` → `[s/n]` for Italian localization.
+- **Prompt label** — "desiderato" removed from "Importo NETTO giornaliero".
+- **Results table** — "Netto Annuo" now in bold yellow, matching "Lordo Annuo (RAL)".
+
 ### Added
 - **Project vision update** — README and TODO restructured around 3 use cases: Forfettario Calculator, Employee RAL Calculator, Comparison feature
 - **Settings editor extracted** — `editSettings` moved from `Program.fs` to dedicated `SettingsEditor.fs` module; reduced `Program.fs` by ~85 lines
