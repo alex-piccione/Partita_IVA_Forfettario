@@ -8,40 +8,26 @@ module PartitaIva.Core.RalCalculator
 //          compute all equivalent figures under Regime Forfettario rules.
 //
 // Formula chain:
-//   1. Fatturato (gross invoiced) → apply coefficiente redditività
-//   2. Reddito Imponibile = Fatturato × coefficiente redditività
-//   3. INPS = Reddito Imponibile × aliquota INPS
-//   4. Base imponibile = Reddito Imponibile − INPS − costi generali deducibili
-//   5. Imposta sostitutiva = Base imponibile × aliquota sostitutiva
-//   6. Netto annuo = Fatturato − INPS − imposta sostitutiva
+//   1. Fatturato (gross invoiced) -> apply coefficiente redditivita
+//   2. Reddito Imponibile = Fatturato x coefficiente redditivita
+//   3. INPS = Reddito Imponibile x aliquota INPS
+//   4. Base imponibile = Reddito Imponibile - INPS - costi generali deducibili
+//   5. Imposta sostitutiva = Base imponibile x aliquota sostitutiva
+//   6. Netto annuo = Fatturato - INPS - imposta sostitutiva
 //
-// €85k threshold applies to FATTURATO (gross invoiced), NOT net.
+// EUR 85k threshold applies to FATTURATO (gross invoiced), NOT net.
 // ============================================================
 
 /// Input mode for RAL computation.
 type InputMode =
-    /// User provides desired daily NET → find equivalent gross/RAL.
+    /// User provides desired daily NET -> find equivalent gross/RAL.
     | OfDailyNet of dailyNet : decimal
-    /// User provides desired annual GROSS (target RAL) → derive everything.
+    /// User provides desired annual GROSS (target RAL) -> derive everything.
     | OfTargetRal of targetRal : decimal
 
-/// Configuration input for RAL calculations.
-type RalConfig = {
-    /// Years into Partita IVA activity (determines 5% vs 15% tax rate).
-    YearsIntoActivity : int
-    /// Previous year's fatturato (eligibility check).
-    PreviousYearFatturato : decimal
-    /// Total effective billable days per year (default 220).
-    EffectiveWorkdaysPerYear : int
-    /// Total annual general/material costs (deductible from reddito imponibile).
-    AnnualGeneralCosts : decimal
-    /// ATECO code identifier (string representation).
-    AtecoCode : string
-}
-
-/// Full configuration combining user settings + fiscal parameters.
+/// Full configuration combining user settings + derived fiscal parameters.
 type FullConfig = {
-    User              : RalConfig
+    User                    : Settings
     CoefficienteRedditivita : decimal
     AliquotaINPS            : decimal
     AliquotaSostitutive     : decimal
@@ -67,37 +53,20 @@ type RalResult = {
     SubstituteTax      : decimal
     /// Final net annual amount remaining.
     AnnualNet          : decimal
-    /// Whether total fatturato stays below €85k threshold.
+    /// Whether total fatturato stays below EUR 85k threshold.
     BelowThreshold     : bool
 }
 
-let private defaultBillableDays = 220
-let private euro85k             = 85000m
+let private euro85k = 85000m
 
-/// Create a minimal RalConfig with sensible defaults.
-let createDefaultConfig () : RalConfig = {
-    YearsIntoActivity        = 1
-    PreviousYearFatturato    = 0m
-    EffectiveWorkdaysPerYear = defaultBillableDays
-    AnnualGeneralCosts       = 0m
-    AtecoCode                = "62.01"   // programming services
+/// Build a FullConfig from Settings, deriving all rates automatically
+/// via SettingsValidator.
+let buildFullConfig (settings : Settings) : FullConfig = {
+    User = settings
+    CoefficienteRedditivita = SettingsValidator.resolveCoefficient settings.AtecoCode
+    AliquotaINPS            = SettingsValidator.resolveInpsRate settings.YearsOfPartitaIva
+    AliquotaSostitutive     = SettingsValidator.resolveSubstituteTaxRate settings.YearsOfPartitaIva
 }
-
-/// Build a FullConfig from a RalConfig and known coefficients/rates.
-let buildFullConfig (config : RalConfig) (coeff : decimal) (inpsRate : decimal) (taxRate : decimal) : FullConfig = {
-    User                   = config
-    CoefficienteRedditivita = coeff
-    AliquotaINPS           = inpsRate
-    AliquotaSostitutive    = taxRate
-}
-
-/// Resolve substitute tax rate based on years of activity.
-let resolveSubstituteTaxRate (years : int) : decimal =
-    if years <= 5 then 0.05m else 0.15m
-
-/// Resolve INPS Gestione Separata rate — simplified mapping.
-let resolveInpsRate (_years : int) : decimal =
-    0.26m
 
 /// Internal helper: given ANNUAL GROSS, compute the resulting NET.
 let private netFromAnnualGross (annualGross : decimal) (fc : FullConfig) : decimal =
@@ -110,32 +79,32 @@ let private netFromAnnualGross (annualGross : decimal) (fc : FullConfig) : decim
 /// Compute the full RAL result given an INPUT MODE and FULL CONFIGURATION.
 let computeRal (input : InputMode) (config : FullConfig) : RalResult =
     match input with
-    
+
     | OfTargetRal targetRal ->
         // FORWARD: user specified desired gross annual salary.
         let annualGross = targetRal
         let dailyGross  = targetRal / 365.0m
-        
+
         let ri = annualGross * config.CoefficienteRedditivita
         let ip = ri * config.AliquotaINPS
         let cd = min config.User.AnnualGeneralCosts ri
         let tb = max 0m (ri - ip - cd)
-        
+
         {
-            InputDailyNet   = None
-            DailyGross      = dailyGross
-            AnnualGross     = annualGross
-            RedditoImponibile = ri
-            InpsContributions = ip
-            CostsDeduction  = cd
-            TaxableBase     = tb
-            SubstituteTax   = tb * config.AliquotaSostitutive
-            AnnualNet       = annualGross - ip - (tb * config.AliquotaSostitutive)
-            BelowThreshold  = annualGross <= euro85k
+            InputDailyNet      = None
+            DailyGross         = dailyGross
+            AnnualGross        = annualGross
+            RedditoImponibile  = ri
+            InpsContributions  = ip
+            CostsDeduction     = cd
+            TaxableBase        = tb
+            SubstituteTax      = tb * config.AliquotaSostitutive
+            AnnualNet          = annualGross - ip - (tb * config.AliquotaSostitutive)
+            BelowThreshold     = annualGross <= euro85k
         }
-    
+
     | OfDailyNet dailyNetAmount when dailyNetAmount <= 0m ->
-        // ZERO or NEGATIVE → return zeroed-out result.
+        // ZERO or NEGATIVE -> return zeroed-out result.
         {
             InputDailyNet      = Some dailyNetAmount
             DailyGross         = 0m
@@ -148,30 +117,30 @@ let computeRal (input : InputMode) (config : FullConfig) : RalResult =
             AnnualNet          = 0m
             BelowThreshold     = true
         }
-    
+
     | OfDailyNet dailyNetAmount ->
         // BACKWARD: find annual GROSS that yields this DAILY NET.
-        // Target annual net = daily net × 365 (every calendar day).
+        // Target annual net = daily net x 365 (every calendar day).
         let targetAnnualNet = dailyNetAmount * 365.0m
-        
+
         // Binary search for the annual GROSS whose computed NET equals targetAnnualNet.
         // Guaranteed O(log n) convergence regardless of scale.
         let mutable lo = 0m
         let mutable hi = 1_000_000m   // generous upper bound
-        
-        for _ in 1 .. 100 do         // log₂(1M/0.01) ≈ 28; 100 is plenty
+
+        for _ in 1 .. 100 do         // log2(1M/0.01) ~ 28; 100 is plenty
             let mid = (lo + hi) / 2m
             let netAtMid = netFromAnnualGross mid config
             if netAtMid > targetAnnualNet then hi <- mid else lo <- mid
-        
+
         let finalAnnualGross = (lo + hi) / 2m
-        
+
         let ri = finalAnnualGross * config.CoefficienteRedditivita
         let ip = ri * config.AliquotaINPS
         let cd = min config.User.AnnualGeneralCosts ri
         let tb = max 0m (ri - ip - cd)
         let st = tb * config.AliquotaSostitutive
-        
+
         {
             InputDailyNet      = Some dailyNetAmount
             DailyGross         = finalAnnualGross / 365.0m

@@ -16,37 +16,11 @@ module PartitaIva.Core.ForfettarioCalculator
 //   Gross = Net / [1 - C*I - C*(1-I)*T]
 // ============================================================
 
-type ForfettarioConfig = {
-    CoefficienteRedditivita : decimal   // C — coefficient of profitability by category
-    AliquotaINPS            : decimal   // I — INPS Gestione Separata rate (annual)
-    AliquotaSostitutive     : decimal   // T — substitute tax rate (0.05m or 0.15m)
-    YearsIntoActivity       : int       // determines which substitute tax applies
-    BillableDaysPerYear     : int       // Total effective billable days per year (default 220).
-}
-
-let defaultConfig : ForfettarioConfig = {
-    CoefficienteRedditivita = 0.67m      // standard professional activity coefficient
-    AliquotaINPS            = 0.26m      // approximate current INPS GS rate
-    AliquotaSostitutive     = 0.05m      // first 5 years new professionals
-    YearsIntoActivity       = 1
-    BillableDaysPerYear     = 220
-}
-
-/// Deduce the correct INPS aliquota based on the current year's brackets.
-/// Simplified mapping — update as brackets change annually.
-let getINPSRate (years:int) : decimal =
-    match years with
-    | _ -> 0.26m  // placeholder; replace with yearly bracket lookup
-
-/// Deduce the correct substitute tax rate based on years into activity.
-let getSubstituteTaxRate (years:int) : decimal =
-    if years <= 5 then 0.05m else 0.15m
-
 /// Calculate net amount from a given gross invoice amount.
-let calculateNetFromGross (gross:decimal) (config:ForfettarioConfig) : decimal =
-    let c = config.CoefficienteRedditivita
-    let i = config.AliquotaINPS
-    let t = config.AliquotaSostitutive
+let calculateNetFromGross (gross:decimal) (settings:Settings) : decimal =
+    let c = SettingsValidator.resolveCoefficient settings.AtecoCode
+    let i = SettingsValidator.resolveInpsRate settings.YearsOfPartitaIva
+    let t = SettingsValidator.resolveSubstituteTaxRate settings.YearsOfPartitaIva
     
     let redditoImponibile = gross * c
     let inpsContributions  = redditoImponibile * i
@@ -56,10 +30,10 @@ let calculateNetFromGross (gross:decimal) (config:ForfettarioConfig) : decimal =
     gross - inpsContributions - substituteTax
 
 /// Inverse solver: given desired net, compute required gross invoice amount.
-let calculateGrossFromNet (net:decimal) (config:ForfettarioConfig) : decimal =
-    let c = config.CoefficienteRedditivita
-    let i = config.AliquotaINPS
-    let t = config.AliquotaSostitutive
+let calculateGrossFromNet (net:decimal) (settings:Settings) : decimal =
+    let c = SettingsValidator.resolveCoefficient settings.AtecoCode
+    let i = SettingsValidator.resolveInpsRate settings.YearsOfPartitaIva
+    let t = SettingsValidator.resolveSubstituteTaxRate settings.YearsOfPartitaIva
     
     let denominator = 1.0m - (c * i) - (c * (1.0m - i) * t)
     
@@ -88,16 +62,20 @@ type Report = {
     BelowThreshold         : bool
 }
 
-let generateReport (targetDailyNet:decimal) (config:ForfettarioConfig) : Report =
-    let dailyGross = calculateGrossFromNet targetDailyNet config
+let generateReport (targetDailyNet:decimal) (settings:Settings) : Report =
+    let dailyGross = calculateGrossFromNet targetDailyNet settings
     
-    let annualGross  = annualizeDaily dailyGross config.BillableDaysPerYear
-    let annualNet    = annualizeDaily targetDailyNet config.BillableDaysPerYear
+    let annualGross  = annualizeDaily dailyGross settings.EffectiveWorkdaysPerYear
+    let annualNet    = annualizeDaily targetDailyNet settings.EffectiveWorkdaysPerYear
     
-    let redditoImponibile = annualGross * config.CoefficienteRedditivita
-    let inpsContributions  = redditoImponibile * config.AliquotaINPS
+    let c = SettingsValidator.resolveCoefficient settings.AtecoCode
+    let i = SettingsValidator.resolveInpsRate settings.YearsOfPartitaIva
+    let t = SettingsValidator.resolveSubstituteTaxRate settings.YearsOfPartitaIva
+    
+    let redditoImponibile = annualGross * c
+    let inpsContributions  = redditoImponibile * i
     let taxableBase        = redditoImponibile - inpsContributions
-    let substituteTax      = taxableBase * config.AliquotaSostitutive
+    let substituteTax      = taxableBase * t
     
     {
         TargetDailyNet           = targetDailyNet

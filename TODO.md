@@ -2,13 +2,49 @@
 
 ---
 
-## Backlog
+## In Progress: Refactor calculators to use unified `Settings`
 
-### Refactor calculators to use unified `Settings`
-- [ ] In `ForfettarioCalculator.fs`: remove `ForfettarioConfig`, change `generateReport` to accept `Settings`
-- [ ] In `RalCalculator.fs`: remove `RalConfig`, update `computeRal` to accept `Settings`
-- [ ] Update tests to use new types
-- [ ] Add `SettingsManager` tests (load/save round-trip, validation)
+**Branch:** `feat/05_unified_settings`
+
+**Goal:** Remove standalone `ForfettarioConfig` and `RalConfig` types. Both calculators accept the unified `Settings` record and derive rates internally from `SettingsValidator`. The TUI calculator uses the user's saved settings instead of `defaultConfig`.
+
+### Steps
+
+#### Step 1 — Refactor `ForfettarioCalculator.fs` ✅
+- [x] Removed `ForfettarioConfig` type and `defaultConfig` value
+- [x] Removed `getINPSRate`, `getSubstituteTaxRate` (duplicates)
+- [x] Functions accept `Settings`, derive rates via `SettingsValidator.resolve*`
+
+#### Step 2 — Refactor `RalCalculator.fs` ✅
+- [x] Removed `RalConfig` type and `createDefaultConfig`
+- [x] Removed duplicate `resolveSubstituteTaxRate`, `resolveInpsRate`
+- [x] `FullConfig.User` changed from `RalConfig` to `Settings`
+- [x] `buildFullConfig` auto-derives rates from `Settings`
+
+#### Step 3 — Fix `Program.fs` ✅
+- [x] Replaced `defaultConfig` with `Load None` (uses saved settings)
+- [x] Passes `Settings` to `generateReport`
+
+#### Step 4 — Update tests ✅
+- [x] Both test files use `SettingsValidator.defaultSettings`
+- [x] Rate tests reference `SettingsValidator`
+- [x] 18/18 tests pass
+
+#### Step 5 — Add `SettingsManager` tests
+- [ ] Load/save round-trip test
+- [ ] Validation test
+
+### Notes
+
+| Topic | Details |
+|---|---|
+| Pattern | Functions derive rates from settings internally — no separate config passed |
+| Files changed | `ForfettarioCalculator.fs`, `RalCalculator.fs`, `Program.fs`, both test files |
+| Risk | Low — pure refactor, no logic changes |
+
+---
+
+## Backlog
 
 ### Backward Calculator Convergence Analysis
 - [ ] Fix binary search termination condition in `OfDailyNet`

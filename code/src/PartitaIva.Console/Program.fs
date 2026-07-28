@@ -46,8 +46,8 @@ let private runCalculator () =
             ctx.SpinnerStyle <- Style(foreground = Color.Green)
         )
 
-    let config = defaultConfig
-    let report = generateReport targetDailyNet config
+    let settings = Load None
+    let report = generateReport targetDailyNet settings
 
     let table = Table()
     table.Border <- TableBorder.Rounded
