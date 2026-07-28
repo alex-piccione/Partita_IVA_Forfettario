@@ -19,14 +19,14 @@ let ``GrossFromNet_InverseWorks_returns_same_value``() =
     test <@ result = (100.0m : decimal) @>
 
 [<Test>]
-let ``Report_ProducesPositiveValues_gross_is_positive_and_below_threshold_false``() =
+let ``Report_ProducesPositiveValues_gross_is_positive_and_below_threshold_true_at300PerDay``() =
     let cfg = defaultConfig
     let report = generateReport 300.0m cfg
     test <@ report.RequiredDailyGross > 0.0m @>
-    test <@ not report.BelowThreshold @>
+    test <@ report.BelowThreshold @>
 
 [<Test>]
-let ``DefaultConfig_Below85kAt300PerDay_stays_under_limit_false``() =
+let ``DefaultConfig_Below85kAt300PerDay_stays_under_limit_true``() =
     let cfg = defaultConfig
     let report = generateReport 300.0m cfg
-    test <@ not report.BelowThreshold @>
+    test <@ report.BelowThreshold @>

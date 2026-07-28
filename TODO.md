@@ -16,6 +16,11 @@
 - [x] Add `<PackageReference Include="Spectre.Console" />` to `PartitaIva.Console.fsproj`
 - [x] Add version to `Directory.Packages.props`
 
+#### Step 1.5 — Simplify annualization model (ALREADY DONE on Settings & RAL)
+- [x] Replace `WorkingDaysPerMonth: float` and `HolidayAccrualPerMonth: float` with `EffectiveWorkdaysPerYear: int`
+- [x] Simplified `annualizeDaily` in ForfettarioCalculator to `dailyAmount * billableDays`
+- [x] Settings.fs, RalCalculator.fs already done by other agent
+
 #### Step 2 — Rewrite `Program.fs` with Spectre
 - [ ] Create interactive main menu using `Spectre.Console` prompts:
   - `[1] Run Forfettario Calculator`
@@ -57,6 +62,11 @@
 ---
 
 ## Backlog
+
+### Simplify Billing Days Logic
+- [x] Replace monthly accruals (`WorkingDaysPerMonth`, `HolidayAccrualPerMonth`) with a single annual effective billable days field.
+- [x] Align `ForfettarioConfig` and `RalConfig` with the new simplified model.
+- [ ] Finalize full migration to unified `Settings` record across all modules.
 
 ### Backward Calculator Convergence Analysis
 - [x] Add convergence analysis notes to backlog (epsilon exit strategy documented)

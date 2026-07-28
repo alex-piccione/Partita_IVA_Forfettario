@@ -2,24 +2,27 @@ namespace PartitaIva.Core
 
 /// User-provided settings persisted in settings.json.
 type Settings = {
-    YearsOfPartitaIva : int
-    PreviousYearFatturato : decimal
-    WorkingDaysPerMonth : float
-    HolidayAccrualPerMonth : float
-    AnnualGeneralCosts : decimal
-    AtecoCode : string
+    /// How many years the business has been active (affects tax rates).
+    YearsOfPartitaIva      : int
+    /// Revenue from the previous year (in EUR), crucial for determining eligibility thresholds.
+    PreviousYearFatturato  : decimal
+    /// Total effective billable days per year (e.g., 220). Used to convert daily net/gross into annual figures.
+    EffectiveWorkdaysPerYear : int
+    /// Estimated annual overheads/expenses.
+    AnnualGeneralCosts     : decimal
+    /// The NACE-like classification code defining the type of professional service provided.
+    AtecoCode              : string
 }
 
 module SettingsValidator =
 
     /// Default values for every field.
     let defaultSettings : Settings = {
-        YearsOfPartitaIva      = 1
-        PreviousYearFatturato  = 0m
-        WorkingDaysPerMonth    = 22.0
-        HolidayAccrualPerMonth = 2.5
-        AnnualGeneralCosts     = 0m
-        AtecoCode              = "62.01"
+        YearsOfPartitaIva       = 1
+        PreviousYearFatturato   = 0m
+        EffectiveWorkdaysPerYear = 220
+        AnnualGeneralCosts      = 0m
+        AtecoCode               = "62.01"
     }
 
     // ------------------------------------------------------------------
@@ -38,8 +41,7 @@ module SettingsValidator =
         
         if cfg.YearsOfPartitaIva < 0 then errs.Add "Years must be >= 0"
         if cfg.PreviousYearFatturato < 0m then errs.Add "Fatturato must be >= 0"
-        if cfg.WorkingDaysPerMonth <= 0.0 then errs.Add "Working days must be > 0"
-        if cfg.HolidayAccrualPerMonth < 0.0 then errs.Add "Holiday accrual must be >= 0"
+        if cfg.EffectiveWorkdaysPerYear <= 0 then errs.Add "Effective workdays must be > 0"
         if cfg.AnnualGeneralCosts < 0m then errs.Add "Annual costs must be >= 0"
         if Set.contains cfg.AtecoCode knownCodes |> not then errs.Add "Unknown ATECO code"
         

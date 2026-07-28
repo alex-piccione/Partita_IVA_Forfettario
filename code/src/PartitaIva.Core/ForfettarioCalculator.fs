@@ -21,7 +21,7 @@ type ForfettarioConfig = {
     AliquotaINPS            : decimal   // I — INPS Gestione Separata rate (annual)
     AliquotaSostitutive     : decimal   // T — substitute tax rate (0.05m or 0.15m)
     YearsIntoActivity       : int       // determines which substitute tax applies
-    WorkingDaysPerMonth     : float     // e.g. 22.0 (assume ~2 non-working days/month)
+    BillableDaysPerYear     : int       // Total effective billable days per year (default 220).
 }
 
 let defaultConfig : ForfettarioConfig = {
@@ -29,7 +29,7 @@ let defaultConfig : ForfettarioConfig = {
     AliquotaINPS            = 0.26m      // approximate current INPS GS rate
     AliquotaSostitutive     = 0.05m      // first 5 years new professionals
     YearsIntoActivity       = 1
-    WorkingDaysPerMonth     = 22.0
+    BillableDaysPerYear     = 220
 }
 
 /// Deduce the correct INPS aliquota based on the current year's brackets.
@@ -68,12 +68,9 @@ let calculateGrossFromNet (net:decimal) (config:ForfettarioConfig) : decimal =
     else
         net / denominator
 
-/// Annualize daily amounts using working-day dilution factor.
-let annualizeDaily (dailyAmount:decimal) (workingDaysPerMonth:float) (months:int) : decimal =
-    let totalWorkingDays = workingDaysPerMonth * float months
-    let calendarDaysInYear = 365.0
-    let ratio = totalWorkingDays / calendarDaysInYear
-    dailyAmount * decimal ratio * 365.0m
+/// Annualize daily amounts by multiplying by total billable days in a year.
+let annualizeDaily (dailyAmount:decimal) (billableDaysPerYear:int) : decimal =
+    dailyAmount * decimal billableDaysPerYear
 
 /// Check whether annual ricavi stay below the €85,000 threshold.
 let isBelowThreshold (annualRicci:decimal) : bool =
@@ -94,9 +91,8 @@ type Report = {
 let generateReport (targetDailyNet:decimal) (config:ForfettarioConfig) : Report =
     let dailyGross = calculateGrossFromNet targetDailyNet config
     
-    let annualMonths = 12
-    let annualGross  = annualizeDaily dailyGross config.WorkingDaysPerMonth annualMonths
-    let annualNet    = annualizeDaily targetDailyNet config.WorkingDaysPerMonth annualMonths
+    let annualGross  = annualizeDaily dailyGross config.BillableDaysPerYear
+    let annualNet    = annualizeDaily targetDailyNet config.BillableDaysPerYear
     
     let redditoImponibile = annualGross * config.CoefficienteRedditivita
     let inpsContributions  = redditoImponibile * config.AliquotaINPS

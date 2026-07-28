@@ -31,10 +31,8 @@ type RalConfig = {
     YearsIntoActivity : int
     /// Previous year's fatturato (eligibility check).
     PreviousYearFatturato : decimal
-    /// Working days per month (default 22.0).
-    WorkingDaysPerMonth : float
-    /// Holiday accrual each month (~2.5 days; stored but not subtracted).
-    HolidayAccrualPerMonth : float
+    /// Total effective billable days per year (default 220).
+    EffectiveWorkdaysPerYear : int
     /// Total annual general/material costs (deductible from reddito imponibile).
     AnnualGeneralCosts : decimal
     /// ATECO code identifier (string representation).
@@ -73,18 +71,16 @@ type RalResult = {
     BelowThreshold     : bool
 }
 
-let private defaultWorkingDaysPerMonth = 22.0
-let private defaultHolidayAccrual      = 2.5
-let private euro85k                    = 85000m
+let private defaultBillableDays = 220
+let private euro85k             = 85000m
 
 /// Create a minimal RalConfig with sensible defaults.
 let createDefaultConfig () : RalConfig = {
-    YearsIntoActivity      = 1
-    PreviousYearFatturato  = 0m
-    WorkingDaysPerMonth    = defaultWorkingDaysPerMonth
-    HolidayAccrualPerMonth = defaultHolidayAccrual
-    AnnualGeneralCosts     = 0m
-    AtecoCode              = "62.01"   // programming services
+    YearsIntoActivity        = 1
+    PreviousYearFatturato    = 0m
+    EffectiveWorkdaysPerYear = defaultBillableDays
+    AnnualGeneralCosts       = 0m
+    AtecoCode                = "62.01"   // programming services
 }
 
 /// Build a FullConfig from a RalConfig and known coefficients/rates.
