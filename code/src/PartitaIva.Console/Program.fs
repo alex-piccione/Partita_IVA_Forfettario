@@ -7,6 +7,97 @@ open PartitaIva.Core.SettingsValidator
 open PartitaIva.Core.ForfettarioCalculator
 
 // ============================================================
+// CLI argument parsing
+// ============================================================
+
+type private CliOverrides = {
+    YearsOfPartitaIva       : int option
+    PreviousYearFatturato   : decimal option
+    EffectiveWorkdaysPerYear : int option
+    AnnualGeneralCosts      : decimal option
+    AtecoCode               : string option
+}
+
+let private defaultOverrides : CliOverrides = {
+    YearsOfPartitaIva = None
+    PreviousYearFatturato = None
+    EffectiveWorkdaysPerYear = None
+    AnnualGeneralCosts = None
+    AtecoCode = None
+}
+
+let private printUsage () =
+    AnsiConsole.MarkupLine """
+[bold yellow]Calcolatore Partita IVA — Opzioni da riga di comando[/]
+
+[cyan]--daily-net <val>[/]       Importo NETTO giornaliero per calcolo immediato
+[cyan]--ateco <code>[/]          Codice ATECO (es. 62.01)
+[cyan]--years <n>[/]             Anni di attivita della partita IVA
+[cyan]--workdays <n>[/]          Giorni lavorati all'anno (es. 220)
+[cyan]--costs <val>[/]           Costi generali annuali (EUR)
+[cyan]--prev-fatturato <val>[/]  Fatturato anno precedente (EUR)
+[cyan]--help[/]                  Mostra questo aiuto
+
+[dim]Esempio:[/] dotnet run -- --daily-net 200 --years 3 --ateco 62.01
+"""
+
+let private parseArgs (argv: string[]) : CliOverrides * decimal option * bool =
+    let rec loop (i: int) (overrides: CliOverrides) (dailyNetOpt: decimal option) : CliOverrides * decimal option * bool =
+        if i >= argv.Length then
+            overrides, dailyNetOpt, false
+        else
+            match argv[i] with
+            | "--help" ->
+                printUsage ()
+                overrides, dailyNetOpt, true
+            | "--daily-net" when i + 1 < argv.Length ->
+                match System.Decimal.TryParse argv[i + 1] with
+                | true, v -> loop (i + 2) overrides (Some v)
+                | _ ->
+                    eprintfn "[error] Valore non valido per --daily-net: %s" argv[i + 1]
+                    overrides, dailyNetOpt, true
+            | "--ateco" when i + 1 < argv.Length ->
+                loop (i + 2) { overrides with AtecoCode = Some argv[i + 1] } dailyNetOpt
+            | "--years" when i + 1 < argv.Length ->
+                match System.Int32.TryParse argv[i + 1] with
+                | true, v -> loop (i + 2) { overrides with YearsOfPartitaIva = Some v } dailyNetOpt
+                | _ ->
+                    eprintfn "[error] Valore non valido per --years: %s" argv[i + 1]
+                    overrides, dailyNetOpt, true
+            | "--workdays" when i + 1 < argv.Length ->
+                match System.Int32.TryParse argv[i + 1] with
+                | true, v -> loop (i + 2) { overrides with EffectiveWorkdaysPerYear = Some v } dailyNetOpt
+                | _ ->
+                    eprintfn "[error] Valore non valido per --workdays: %s" argv[i + 1]
+                    overrides, dailyNetOpt, true
+            | "--costs" when i + 1 < argv.Length ->
+                match System.Decimal.TryParse argv[i + 1] with
+                | true, v -> loop (i + 2) { overrides with AnnualGeneralCosts = Some v } dailyNetOpt
+                | _ ->
+                    eprintfn "[error] Valore non valido per --costs: %s" argv[i + 1]
+                    overrides, dailyNetOpt, true
+            | "--prev-fatturato" when i + 1 < argv.Length ->
+                match System.Decimal.TryParse argv[i + 1] with
+                | true, v -> loop (i + 2) { overrides with PreviousYearFatturato = Some v } dailyNetOpt
+                | _ ->
+                    eprintfn "[error] Valore non valido per --prev-fatturato: %s" argv[i + 1]
+                    overrides, dailyNetOpt, true
+            | flag ->
+                eprintfn "[error] Opzione sconosciuta: %s" flag
+                printUsage ()
+                overrides, dailyNetOpt, true
+
+    loop 0 defaultOverrides None
+
+let private mergeOverrides (baseSettings: Settings) (overrides: CliOverrides) : Settings = {
+    YearsOfPartitaIva       = overrides.YearsOfPartitaIva       |> Option.defaultValue baseSettings.YearsOfPartitaIva
+    PreviousYearFatturato   = overrides.PreviousYearFatturato   |> Option.defaultValue baseSettings.PreviousYearFatturato
+    EffectiveWorkdaysPerYear = overrides.EffectiveWorkdaysPerYear |> Option.defaultValue baseSettings.EffectiveWorkdaysPerYear
+    AnnualGeneralCosts      = overrides.AnnualGeneralCosts      |> Option.defaultValue baseSettings.AnnualGeneralCosts
+    AtecoCode               = overrides.AtecoCode               |> Option.defaultValue baseSettings.AtecoCode
+}
+
+// ============================================================
 // Main menu
 // ============================================================
 
@@ -24,30 +115,11 @@ let private mainMenu () : string =
     )
 
 // ============================================================
-// Calculator
+// Shared result display
 // ============================================================
 
-let private runCalculator () =
-    AnsiConsole.Write(Rule("[bold green]Calcolo RAL[/]"))
-
-    let targetDailyNet =
-        AnsiConsole.Prompt(
-            TextPrompt<decimal>("[yellow]Importo NETTO giornaliero desiderato (EUR):[/]")
-                .PromptStyle(Style(foreground = Color.Cyan))
-                .ValidationErrorMessage("[red]Inserire un numero valido[/]")
-                .Validate(fun v ->
-                    if v > 0m then ValidationResult.Success()
-                    else ValidationResult.Error("[red]L'importo deve essere maggiore di zero[/]"))
-        )
-
-    AnsiConsole.Status()
-        .Start("Calcolo in corso...", fun ctx ->
-            ctx.Spinner <- Spinner.Known.Dots
-            ctx.SpinnerStyle <- Style(foreground = Color.Green)
-        )
-
-    let settings = Load None
-    let report   = generateReport targetDailyNet settings
+let private displayResults (targetDailyNet: decimal) (settings: Settings) =
+    let report = generateReport targetDailyNet settings
 
     // ---- Table 1: Results ----
     let resultTable = Table()
@@ -105,15 +177,50 @@ let private runCalculator () =
     System.Console.ReadKey(true) |> ignore
 
 // ============================================================
+// Calculator — interactive (user prompted for daily net)
+// ============================================================
+
+let private runCalculatorInteractive (settings: Settings) =
+    AnsiConsole.Write(Rule("[bold green]Calcolo RAL[/]"))
+
+    let targetDailyNet =
+        AnsiConsole.Prompt(
+            TextPrompt<decimal>("[yellow]Importo NETTO giornaliero desiderato (EUR):[/]")
+                .PromptStyle(Style(foreground = Color.Cyan))
+                .ValidationErrorMessage("[red]Inserire un numero valido[/]")
+                .Validate(fun v ->
+                    if v > 0m then ValidationResult.Success()
+                    else ValidationResult.Error("[red]L'importo deve essere maggiore di zero[/]"))
+        )
+
+    AnsiConsole.Status()
+        .Start("Calcolo in corso...", fun ctx ->
+            ctx.Spinner <- Spinner.Known.Dots
+            ctx.SpinnerStyle <- Style(foreground = Color.Green)
+        )
+
+    displayResults targetDailyNet settings
+
+// ============================================================
+// Calculator — non-interactive (daily net from CLI)
+// ============================================================
+
+let private runCalculatorWithSettings (dailyNet: decimal) (settings: Settings) =
+    AnsiConsole.Write(Rule("[bold green]Calcolo RAL (CLI)[/]"))
+    AnsiConsole.MarkupLineInterpolated $"[dim]NET giornaliero: {dailyNet:F2} EUR[/]"
+    AnsiConsole.WriteLine()
+    displayResults dailyNet settings
+
+// ============================================================
 // Settings editor
 // ============================================================
 
-let private editSettings () =
+let private editSettings (initial: Settings) =
     AnsiConsole.Write(Rule("[bold green]Parametri[/]"))
 
-    let current = Load None
+    let current = initial
 
-    AnsiConsole.MarkupLineInterpolated $"[dim]Parametri correnti. Modificare i campi qui sotto.[/]"
+    AnsiConsole.MarkupLine("[dim]Parametri correnti. Modificare i campi qui sotto.[/]")
     AnsiConsole.WriteLine()
 
     AnsiConsole.MarkupLine("[dim]Anni di attivita della Partita IVA corrente. Determina l'aliquota: 5% per i primi 5 anni, 15% dal sesto anno in poi.[/]")
@@ -197,20 +304,36 @@ let private editSettings () =
 
 [<EntryPoint>]
 let main args =
-    let figlet = FigletText("Partita IVA")
-    figlet.Justification <- Justify.Left
-    figlet.Color <- Color.Yellow
-    AnsiConsole.Write(figlet)
+    let overrides, dailyNetOpt, shouldExit = parseArgs args
 
-    let mutable running = true
+    if shouldExit then
+        0
+    else
+        let figlet = FigletText("Partita IVA")
+        figlet.Justification <- Justify.Left
+        figlet.Color <- Color.Yellow
+        AnsiConsole.Write(figlet)
 
-    while running do
-        match mainMenu () with
-        | "Calcola RAL" -> runCalculator ()
-        | "Configura Parametri" -> editSettings ()
-        | "Esci" ->
-            running <- false
-            AnsiConsole.MarkupLine("[yellow]Buona giornata![/]")
-        | _ -> ()
+        // Load settings and merge CLI overrides
+        let baseSettings = SettingsManager.Load None
+        let effectiveSettings = mergeOverrides baseSettings overrides
 
-    0
+        match dailyNetOpt with
+        | Some dailyNet ->
+            // Non-interactive: run calculator immediately and exit
+            runCalculatorWithSettings dailyNet effectiveSettings
+            0
+        | None ->
+            // Interactive mode with overrides applied
+            let mutable running = true
+
+            while running do
+                match mainMenu () with
+                | "Calcola RAL" -> runCalculatorInteractive effectiveSettings
+                | "Configura Parametri" -> editSettings effectiveSettings
+                | "Esci" ->
+                    running <- false
+                    AnsiConsole.MarkupLine("[yellow]Buona giornata![/]")
+                | _ -> ()
+
+            0
