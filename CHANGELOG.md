@@ -3,6 +3,7 @@
 ## [Unreleased] — merged to `main`
 
 ### Added
+- **Project vision update** — README and TODO restructured around 3 use cases: Forfettario Calculator, Employee RAL Calculator, Comparison feature
 - **Settings editor extracted** — `editSettings` moved from `Program.fs` to dedicated `SettingsEditor.fs` module; reduced `Program.fs` by ~85 lines
 - **Hourly rate display** — `Tariffa Oraria (8h)` shown in config table (NET Giornaliero / 8)
 

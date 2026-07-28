@@ -1,29 +1,5 @@
 # TODO
 
----
-
-## In Progress: Implement Settings Manager Unit Tests
-
-**Goal:** Create comprehensive unit tests for the Settings Manager component to ensure data integrity and correct behavior of the settings persistence system.
-
-**Context / Mental Picture:** We're adding NUnit-based unit tests that cover:
-- Loading/saving settings round-trip operations
-- Validation logic for different setting values
-- Error handling when files are corrupted or missing
-- Edge cases such as empty settings, invalid paths, etc.
-
-**Steps:**
-1. Set up test project structure in solution
-2. Create basic test classes for SettingsManager
-3. Write round-trip loading/saving tests
-4. Add validation tests
-5. Test error conditions
-6. Run tests and verify coverage
-
-### Current Work Completed:
-- Created initial test file with basic Load/Save functionality
-- Added validation test skeleton
-
 ## Backlog
 
 ### Core Refactoring — Fix `ForfettarioCalculator`
