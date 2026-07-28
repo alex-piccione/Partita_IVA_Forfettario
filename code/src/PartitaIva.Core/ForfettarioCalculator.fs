@@ -51,18 +51,19 @@ let isBelowThreshold (annualRicci:decimal) : bool =
     annualRicci < 85000.0m
 
 /// Full report: given target daily net, produce all relevant figures.
-type Report = {
+type ForfettarioResult = {
     TargetDailyNet    : decimal
     RequiredDailyGross: decimal
     RequiredAnnualGross: decimal
     EstimatedRedditoImponibile : decimal
     EstimatedINPS          : decimal
+    CostsDeduction     : decimal
     EstimatedSubstituteTax : decimal
     EstimatedAnnualNet     : decimal
     BelowThreshold         : bool
 }
 
-let generateReport (targetDailyNet:decimal) (settings:Settings) : Report =
+let generateReport (targetDailyNet:decimal) (settings:Settings) : ForfettarioResult =
     let dailyGross = calculateGrossFromNet targetDailyNet settings
     
     let annualGross  = annualizeDaily dailyGross settings.EffectiveWorkdaysPerYear
@@ -74,7 +75,8 @@ let generateReport (targetDailyNet:decimal) (settings:Settings) : Report =
     
     let redditoImponibile = annualGross * c
     let inpsContributions  = redditoImponibile * i
-    let taxableBase        = redditoImponibile - inpsContributions
+    let costsDeduction = min settings.AnnualGeneralCosts redditoImponibile
+    let taxableBase        = redditoImponibile - inpsContributions - costsDeduction
     let substituteTax      = taxableBase * t
     
     {
@@ -83,6 +85,7 @@ let generateReport (targetDailyNet:decimal) (settings:Settings) : Report =
         RequiredAnnualGross      = annualGross
         EstimatedRedditoImponibile = redditoImponibile
         EstimatedINPS            = inpsContributions
+        CostsDeduction     = costsDeduction
         EstimatedSubstituteTax   = substituteTax
         EstimatedAnnualNet       = annualNet
         BelowThreshold           = isBelowThreshold annualGross

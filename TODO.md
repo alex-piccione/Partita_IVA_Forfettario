@@ -17,7 +17,7 @@ L'utente consulta l'elenco dei codici ATECO o legge la guida al Regime Forfettar
 L'utente inserisce un **netto giornaliero** (o annuo) e ottiene: Fatturato (lordo), INPS, Imposta Sostitutiva, Netto annuo.
 
 **Problemi attuali:**
-- [ ] **Fix formula: includere i costi** — `ForfettarioCalculator.generateReport` ignora `AnnualGeneralCosts`. La formula non sottrae i costi dal reddito imponibile.
+- [x] **Fix formula: includere i costi** — `ForfettarioCalculator.generateReport` ignora `AnnualGeneralCosts`. La formula non sottrae i costi dal reddito imponibile.
 - [ ] **Rinominare `Report`** → `ForfettarioResult` (il nome "Report" è fuorviante)
 - [ ] **Eliminare doppioni** — l'attuale modulo `RalCalculator` calcola in realtà valori **Forfettario** (mal nominato). Dopo aver sistemato `ForfettarioCalculator`, decidere se unificare o eliminare uno dei due.
 
