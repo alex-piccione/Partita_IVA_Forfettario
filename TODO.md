@@ -2,51 +2,74 @@
 
 ## Backlog
 
-### Core Refactoring — Fix `ForfettarioCalculator`
-- [ ] **Fix formula: include costs** — `ForfettarioCalculator.generateReport` currently ignores `AnnualGeneralCosts`. Add cost deduction to the taxable base, matching `RalCalculator`'s formula.
-- [ ] **Rename `Report` type** → `ForfettarioResult` (the user finds "Report" misleading).
-- [ ] **Remove dead code** — the current `RalCalculator` module actually calculates **Forfettario** values (misnamed). After fixing `ForfettarioCalculator`, decide whether to keep or merge.
+### 🛈 Use Case 1: Informazione
+*Stato: ✅ Base implementata*
 
-### New — `RalCalculator` (Employee RAL)
-- [ ] **Implement proper employee RAL calculation** — from employee gross salary (RAL), compute:
-  - INPS worker contribution (~9.19%)
-  - INPS employer contribution (~23.81%)
-  - IRPEF (progressive brackets)
+L'utente consulta l'elenco dei codici ATECO o legge la guida al Regime Forfettario.
+
+- [ ] *(Niente — già funzionante)*
+
+---
+
+###  Use Case 2: Calcolo Forfettario
+*Stato: ⚠️ Da sistemare*
+
+L'utente inserisce un **netto giornaliero** (o annuo) e ottiene: Fatturato (lordo), INPS, Imposta Sostitutiva, Netto annuo.
+
+**Problemi attuali:**
+- [ ] **Fix formula: includere i costi** — `ForfettarioCalculator.generateReport` ignora `AnnualGeneralCosts`. La formula non sottrae i costi dal reddito imponibile.
+- [ ] **Rinominare `Report`** → `ForfettarioResult` (il nome "Report" è fuorviante)
+- [ ] **Eliminare doppioni** — l'attuale modulo `RalCalculator` calcola in realtà valori **Forfettario** (mal nominato). Dopo aver sistemato `ForfettarioCalculator`, decidere se unificare o eliminare uno dei due.
+
+**UX collegata:**
+- [ ] **Aggiungere riga costi nella TUI** — mostrare `Costi annui deducibili` sia nella tabella Risultati che nella tabella Parametri
+- [ ] **Settings editor: ESC per uscire** — permettere di cancellare la modifica con ESC
+- [ ] **Settings editor: valore corrente** — mostrare `[grey89]Valore corrente: {X}[/]` prima di ogni prompt
+- [ ] **Settings editor: preview iniziale** — mostrare una tabella riassuntiva prima di iniziare le modifiche
+
+---
+
+###  Use Case 3: Confronto Forfettario vs Dipendente
+*Stato: ❌ Da implementare*
+
+L'utente inserisce uno scenario Forfettario (es. fatturato €65k) e uno scenario dipendente (es. RAL €55k) e confronta i risultati fianco a fianco: netto, contributi pensionistici, tasse.
+
+**Sotto‑componenti:**
+
+- [ ] **Calcolatore RAL dipendente** — da RAL lorda calcolare:
+  - INPS lavoratore (~9,19%)
+  - INPS datore di lavoro (~23,81%)
+  - IRPEF (scaglioni progressivi)
   - Addizionali regionali / comunali
-  - Net annual take-home
-- [ ] **Return type**: `RalResult` with fields: Gross, Net, INPS Worker, INPS Employer, IRPEF, Addizionali, TFR
-- [ ] **Input mode**: `OfRal(gross)` (forward) and possibly `OfNet(targetNet)` (backward)
+  - Netto annuo
+  - TFR
+  - Tipo restituito: `RalResult` con tutti i campi sopra
+- [ ] **Parametro pensione volontaria** — aggiungere `VoluntaryPensionContribution` a `Settings` (€/anno), mostrato come deduzione extra nel Forfettario
+- [ ] **Vista comparativa** — mostrare i due scenari fianco a fianco
+- [ ] **Grafici a torta** — due grafici che mostrano: Lordo → deduzioni → Netto per ogni regime
+- [ ] **Confronto pensionistico** — evidenziare i contributi totali versati (Forfettario INPS vs Dipendente INPS lav. + ditta)
+- [ ] **Compensazione pensione volontaria** — mostrare quanto la pensione volontaria colma il gap
 
-### New — Comparison Feature
-- [ ] **Side-by-side comparison** — given a Forfettario scenario and an employee RAL scenario, show both results together
-- [ ] **Pie charts** — two charts showing Gross → deductions → Net for each regime
-- [ ] **Pension comparison** — highlight total pension contributions (Forfettario INPS vs Employee INPS worker+employer)
-- [ ] **Voluntary pension parameter** — add optional `VoluntaryPensionContribution` to `Settings`, shown as extra deduction in Forfettario view and factored into comparison
+---
 
-### UX Polish
-- [ ] **Settings editor: ESC to exit** — allow cancelling settings edit with ESC key (Spectre.Console `SelectionPrompt` supports it; need to research how for `TextPrompt`)
-- [ ] **Settings editor: show current value per field** — add a line like `[grey89]Valore courant: {current.X}[/]` before each prompt
-- [ ] **Settings editor: summary preview upfront** — show a compact table of all current settings before prompting
-- [ ] **Add costs row to TUI results** — show `Costi annui deducibili` in both Results and Parameters tables
-
-### PDF Output
-- [ ] **Auto-open PDF after save** — after successfully generating a PDF (RAL report, ATECO list, or regime guide), open it with the OS default viewer (`xdg-open` on Linux, `open` on macOS, `explorer.exe /select,<file>` on Windows).
-- [ ] **Make PDF output path configurable in Settings** — currently hardcoded as `~/.partitaiva/reports/` in three places in `Program.fs`. Add an optional `PdfOutputDir: string option` field to `Settings`. If None, fall back to the current default (`Path.Combine(UserProfile, ".partitaiva", "reports")`). Update `SettingsEditor` to let user set/change this path.
+### 📄 PDF Output
+- [ ] **Auto-apertura PDF** — dopo aver salvato un PDF, aprirlo automaticamente con il visualizzatore di sistema (`xdg-open` su Linux, `open` su macOS, `explorer.exe` su Windows)
+- [ ] **Cartella PDF configurabile** — aggiungere `PdfOutputDir: string option` a `Settings`; attualmente hardcoded in tre punti di `Program.fs`
 
 ## Done
 
-1. Creation of project
-2. Setup tests infrastructure
-3. Rewrote Core engine
-4. RAL Calculator implementation
-5. Settings Configuration (Core Engine) -- types, validator, manager
-6. Mire TUI attempt (abandoned -- runtime crash)
-7. Spectre.Console TUI -- interactive menu, calculator, settings editor
-8. Merge feat/02 (Settings Config) + feat/04 (Spectre TUI) into main
-9. Unify calculators to use Settings (remove ForfettarioConfig, RalConfig, defaultConfig)
-10. UI Polish -- Italian localization, two-table layout, RAL highlight, settings descriptions
-11. **Binary search convergence fix** -- dynamic upper bound + epsilon exit in `OfDailyNet`; 4 round-trip precision tests added
-12. **CLI flags** -- `--daily-net`, `--ateco`, `--years`, `--workdays`, `--costs`, `--prev-fatturato`, `--help` with override merge and non-interactive calculator mode
-13. **PDF Export** -- QuestPDF-based PDF generation for RAL reports, ATECO codes, and regime info
-14. **Settings Editor extraction** — moved `editSettings` from `Program.fs` into dedicated `SettingsEditor.fs` module
-15. **UX Polish batch** — description color `[dim]` → `[grey89]`, menu "Calcola RAL" → "Calcola Fatturato e Netto", hourly rate display, Italianized labels (NET → Netto)
+1. Creazione progetto
+2. Setup infrastruttura test
+3. Rewrite motore Core
+4. Implementazione Calcolatore RAL
+5. Configurazione Settings — tipi, validatore, manager
+6. Tentativo TUI con Mire (abbandonato — crash runtime)
+7. TUI con Spectre.Console — menu, calcolatore, editor settings
+8. Merge feat/02 (Settings Config) + feat/04 (Spectre TUI) su main
+9. Unificazione calcolatori per usare Settings
+10. UI Polish — localizzazione italiana, due tabelle, evidenziazione RAL
+11. **Fix convergenza binary search** — upper bound dinamico + epsilon; 4 test di precisione
+12. **Flag CLI** — `--daily-net`, `--ateco`, `--years`, `--workdays`, `--costs`, `--prev-fatturato`, `--help`
+13. **PDF Export** — QuestPDF per report RAL, codici ATECO e guida regime
+14. **Estrazione Settings Editor** — da `Program.fs` a modulo dedicato
+15. **UX Polish batch** — colori, label italianizzate (NET → Netto), tariffa oraria
