@@ -14,7 +14,7 @@
   - [x] Remove `editSettings` from `Program.fs`, add internal call
   - [x] Build & verify the TUI works (menu -> Configura Parametri)
   - [x] Run tests (22 passed)
-  - [ ] Create PR
+  - [x] No remote — skip PR (local-only repo)
 
 ## Backlog
 
@@ -24,7 +24,9 @@
 
 ### UX Polish
 - [ ] **Settings editor: ESC to exit** — allow cancelling settings edit with ESC key (Spectre.Console `SelectionPrompt` supports it; need to research how for `TextPrompt`)
-- [ ] **Settings editor: show current value explicitly** — add a line like `[dim]Valore courant: {current.X}[/]` before each prompt, so the user sees it even if they blank the field
+- [ ] **Settings editor: lighter description text** — `AnsiConsole.MarkupLine("[dim]..."` is dark gray on black, barely readable. Change `[dim]` to `[grey]` or `[grey89]` for better contrast.
+- [ ] **Settings editor: show current value per field** — add a line like `[grey89]Valore courant: {current.X}[/]` before each prompt, so the user sees the existing value even if they blank the field
+- [ ] **Settings editor: summary preview upfront** — before prompting for each field, show a compact summary table of all current settings values (like a "review overview") so the user sees everything they're about to edit at a glance
 
 ### PDF Output
 - [ ] **Make PDF output path configurable in Settings** — currently hardcoded as `~/.partitaiva/reports/` in three places in `Program.fs` (RAL report, ATECO list, regime info guide). Add an optional `PdfOutputDir: string option` field to `Settings`. If None, fall back to the current default (`Path.Combine(UserProfile, ".partitaiva", "reports")`). Update `SettingsEditor` to let user set/change this path.

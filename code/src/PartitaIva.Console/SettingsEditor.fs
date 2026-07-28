@@ -14,10 +14,10 @@ let editSettings (initial: Settings) =
 
     let current = initial
 
-    AnsiConsole.MarkupLine("[dim]Parametri correnti. Modificare i campi qui sotto.[/]")
+    AnsiConsole.MarkupLine("[grey89]Parametri correnti. Modificare i campi qui sotto.[/]")
     AnsiConsole.WriteLine()
 
-    AnsiConsole.MarkupLine("[dim]Anni di attivita della Partita IVA corrente. Determina l'aliquota: 5% per i primi 5 anni, 15% dal sesto anno in poi.[/]")
+    AnsiConsole.MarkupLine("[grey89]Anni di attivita della Partita IVA corrente. Determina l'aliquota: 5% per i primi 5 anni, 15% dal sesto anno in poi.[/]")
     let years =
         AnsiConsole.Prompt(
             TextPrompt<int>("[yellow]Anni di attivita della Partita IVA:[/]")
@@ -27,7 +27,7 @@ let editSettings (initial: Settings) =
                 .Validate(fun v -> if v >= 0 then ValidationResult.Success() else ValidationResult.Error("[red]Deve essere >= 0[/]"))
         )
 
-    AnsiConsole.MarkupLine("[dim]Utilizzato per verificare il superamento della soglia degli 85.000 EUR.[/]")
+    AnsiConsole.MarkupLine("[grey89]Utilizzato per verificare il superamento della soglia degli 85.000 EUR.[/]")
     let fatturato =
         AnsiConsole.Prompt(
             TextPrompt<decimal>("[yellow]Fatturato anno precedente (EUR):[/]")
@@ -37,7 +37,7 @@ let editSettings (initial: Settings) =
                 .Validate(fun v -> if v >= 0m then ValidationResult.Success() else ValidationResult.Error("[red]Deve essere >= 0[/]"))
         )
 
-    AnsiConsole.MarkupLine("[dim]Numero di giorni effettivamente lavorati all'anno (es. 220). Usato per annualizzare il NET giornaliero.[/]")
+    AnsiConsole.MarkupLine("[grey89]Numero di giorni effettivamente lavorati all'anno (es. 220). Usato per annualizzare il NET giornaliero.[/]")
     let workdays =
         AnsiConsole.Prompt(
             TextPrompt<int>("[yellow]Giorni lavorati all'anno (es. 220):[/]")
@@ -47,7 +47,7 @@ let editSettings (initial: Settings) =
                 .Validate(fun v -> if v > 0 then ValidationResult.Success() else ValidationResult.Error("[red]Deve essere > 0[/]"))
         )
 
-    AnsiConsole.MarkupLine("[dim]Spese generali annuali deducibili (affitto, utenze, materiali, ecc.).[/]")
+    AnsiConsole.MarkupLine("[grey89]Spese generali annuali deducibili (affitto, utenze, materiali, ecc.).[/]")
     let costs =
         AnsiConsole.Prompt(
             TextPrompt<decimal>("[yellow]Costi generali annuali (EUR):[/]")
@@ -57,7 +57,7 @@ let editSettings (initial: Settings) =
                 .Validate(fun v -> if v >= 0m then ValidationResult.Success() else ValidationResult.Error("[red]Deve essere >= 0[/]"))
         )
 
-    AnsiConsole.MarkupLine("[dim]Codice ATECO dell'attivita. Determina il coefficiente di redditivita.[/]")
+    AnsiConsole.MarkupLine("[grey89]Codice ATECO dell'attivita. Determina il coefficiente di redditivita.[/]")
     let ateco =
         AnsiConsole.Prompt(
             TextPrompt<string>("[yellow]Codice ATECO (es. 62.01):[/]")
