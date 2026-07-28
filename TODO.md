@@ -2,40 +2,18 @@
 
 ---
 
-## In Progress: feat/09_pdf_export
-
-**Goal:** Add PDF export capabilities using QuestPDF library -- RAL reports, ATECO reference, Regime Forfettario info pages.
-
-**Library:** QuestPDF 2026.7.1 (free Community License for <$1M revenue)
-
-### Done:
-1. Added `QuestPDF` NuGet package to PartitaIva.Core via Directory.Packages.props
-2. Created `PdfExport.fs` module with three functions:
-   - `saveRalReport` -- RAL report with two tables (results + config parameters), disclaimer
-   - `saveAtecoCodes` -- ATECO codes table with descriptions and coefficients
-   - `saveRegimeInfo` -- Regime Forfettario quick guide
-3. TUI integration in Program.fs:
-   - Main menu: "Calcola RAL", "Codici ATECO", "Info Regime Forfettario", "Configura Parametri", "Esci"
-   - After calculator results: prompts "Salvar il report como PDF?"
-   - ATECO screen shows table + offers PDF save
-   - Info screen displays formatted text + offers PDF save
-4. Document storage: default dir `~/.partitaiva/reports/`, filename format `*_yyyyMMDD_Hmmss.pdf`, shows saved path
-5. All 22 tests pass
-
----
-
 ## Backlog
 
 ### SettingsManager Tests
-- [ ] Load/save round-trip test
-- [ ] Validation test
+- Load/save round-trip test
+- Validation test
 
 ### Refactoring
-- [ ] **Extract Settings editor out of `Program.fs`** -- `Program.fs` is doing too much (CLI parsing, menus, calculator, display logic, settings editing); split `editSettings` into its own module/file
+- **Extract Settings editor out of `Program.fs`** — `Program.fs` is doing too much (CLI parsing, menus, calculator, display logic, settings editing); split `editSettings` into its own module/file
 
 ### UX Polish
-- [ ] **Settings editor: ESC to exit** -- allow cancelling settings edit with ESC key (Spectre.Console `SelectionPrompt` supports it; need to research how for `TextPrompt`)
-- [ ] **Settings editor: show current value explicitly** -- add a line like `[dim]Valore courant: {current.X}[/]` before each prompt, so the user sees it even if they blank the field
+- **Settings editor: ESC to exit** — allow cancelling settings edit with ESC key (Spectre.Console `SelectionPrompt` supports it; need to research how for `TextPrompt`)
+- **Settings editor: show current value explicitly** — add a line like `[dim]Valore courant: {current.X}[/]` before each prompt, so the user sees it even if they blank the field
 
 ## Done
 

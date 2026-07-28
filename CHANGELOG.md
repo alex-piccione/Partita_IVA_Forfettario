@@ -2,6 +2,9 @@
 
 ## [Unreleased] — merged to `main`
 
+### Added
+- **PDF Export** — QuestPDF-based generation for RAL reports, ATECO codes reference, and Regime Forfettario info guide; integrated save prompts in TUI screens; default storage dir `~/.partitaiva/reports/`
+
 ### Fixed
 - **Binary search convergence in `RalCalculator.OfDailyNet`** — replaced fixed EUR 1M upper bound with dynamic heuristic (`max 1000m (targetAnnualNet * 3m + AnnualGeneralCosts)`); added epsilon exit (`hi - lo < 0.01m`) to prevent stall when `(lo+hi)/2m` truncates due to decimal precision. Round-trip tests verify `AnnualNet/365 ≈ dailyNet` within 0.05 EUR for standard, small, high-cost, and zero-cost scenarios.
 
