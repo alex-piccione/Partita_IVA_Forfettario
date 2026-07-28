@@ -22,3 +22,12 @@
 - `getINPSRate`, `getSubstituteTaxRate` from `ForfettarioCalculator` (duplicates of `SettingsValidator`)
 - `resolveSubstituteTaxRate`, `resolveInpsRate` from `RalCalculator` (duplicates of `SettingsValidator`)
 - `feat/03_menu_settings` (Mire TUI — abandoned due to runtime `DllNotFoundException`)
+
+### UI Polish (Italian)
+- **Italian localization** — all UI strings translated (menu, calculator, settings editor, warnings)
+- **Two-table layout** — results separated from configuration parameters
+- **Descriptions** — inline explanations before each settings field
+- **Right-aligned values** — numeric columns use `Justify.Right`
+- **RAL highlight** — `Lordo Annuo (RAL)` in bold yellow
+- Renamed "Impostazioni" → "Parametri" throughout
+- `SettingsManager` warning now in Italian (`[Attenzione] ... valori predefiniti`)
