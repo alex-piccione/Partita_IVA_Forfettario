@@ -1,34 +1,57 @@
-open PartitaIva.Core.ForfettarioCalculator
+open Spectre.Console
+
+/// Main application loop -- shows an interactive menu until the user quits.
+let private mainLoop () =
+    let mutable running = true
+    
+    while running do
+        AnsiConsole.Clear()
+        
+        // Title line
+        AnsiConsole.MarkupLine("========================================")
+        AnsiConsole.MarkupLine("  [bold]Partita IVA -- Forfettario Tool[/]")
+        AnsiConsole.MarkupLine("========================================")
+        AnsiConsole.WriteLine()
+        
+        // Menu options
+        AnsiConsole.WriteLine("Choose an option:")
+        AnsiConsole.WriteLine()
+        AnsiConsole.WriteLine("  1) Run Forfettario Calculator")
+        AnsiConsole.WriteLine("  2) Configure Settings")
+        AnsiConsole.WriteLine("  q) Quit")
+        AnsiConsole.WriteLine()
+        
+        // Prompt for answer
+        let rawAnswer = AnsiConsole.Prompt(TextPrompt<string>("> "))
+        let answer    = rawAnswer.Trim().ToLower()
+        
+        match answer with
+        | "1"
+        | "run" ->
+            AnsiConsole.MarkupLine("[green]Run Forfettario Calculator[/] (not implemented yet)")
+            System.Console.ReadKey(true) |> ignore
+            
+        | "2"
+        | "config"
+        | "settings" ->
+            AnsiConsole.MarkupLine("[yellow]Configure Settings[/] (not implemented yet)")
+            System.Console.ReadKey(true) |> ignore
+            
+        | "q"
+        | "quit" ->
+            running <- false
+            AnsiConsole.MarkupLine("\n[green]Bye![/]")
+            
+        | _ ->
+            AnsiConsole.MarkupLine("[red]Invalid selection. Enter 1, 2, or q.[/]")
+            System.Threading.Thread.Sleep(800)
+
 
 [<EntryPoint>]
 let main args =
-    printfn "--- Partita IVA Daily Rate Calculator ---"
-    printfn ""
-    printfn "Enter desired daily NET amount (EUR):"
-    
-    let inputNet = System.Console.ReadLine()
-    match System.Decimal.TryParse(inputNet) with
-    | true, targetDailyNet ->
-        
-        // Default configuration — override via CLI flags if desired
-        let config = defaultConfig
-        
-        let report = generateReport targetDailyNet config
-        
-        printfn ""
-        printfn "=== Report ==="
-        printfn "Target daily NET:      %M EUR" report.TargetDailyNet
-        printfn "Required daily GROSS:  %M EUR" report.RequiredDailyGross
-        printfn ""
-        printfn "Annualized estimates:"
-        printfn "  Annual GROSS:         %M EUR" report.RequiredAnnualGross
-        printfn "  Estimated INPS:       %M EUR" report.EstimatedINPS
-        printfn "  Substitute Tax:       %M EUR" report.EstimatedSubstituteTax
-        printfn "  Below €85k threshold: %b" report.BelowThreshold
-        printfn ""
-        if not report.BelowThreshold then
-            printfn "WARNING: Annual ricavi exceed the €85,000 forfettario threshold!"
-    | false, _ ->
-        printfn "Please enter a valid number."
-    
-    0
+    try
+        mainLoop()
+        0
+    with ex ->
+        AnsiConsole.Markup($"[red]Error:[/] {ex.Message}")
+        1
