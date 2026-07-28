@@ -12,64 +12,45 @@
 
 ### Steps
 
-#### Step 1 — Add Spectre.Console dependency
+#### Step 1 — Add Spectre.Console dependency ✅
 - [x] Add `<PackageReference Include="Spectre.Console" />` to `PartitaIva.Console.fsproj`
 - [x] Add version to `Directory.Packages.props`
 
-#### Step 1.5 — Simplify annualization model (ALREADY DONE on Settings & RAL)
+#### Step 2 — Simplify annualization model ✅
 - [x] Replace `WorkingDaysPerMonth: float` and `HolidayAccrualPerMonth: float` with `EffectiveWorkdaysPerYear: int`
 - [x] Simplified `annualizeDaily` in ForfettarioCalculator to `dailyAmount * billableDays`
-- [x] Settings.fs, RalCalculator.fs already done by other agent
 
-#### Step 2 — Rewrite `Program.fs` with Spectre
-- [ ] Create interactive main menu using `Spectre.Console` prompts:
-  - `[1] Run Forfettario Calculator`
-  - `[2] Configure Settings`
-  - `[q] Quit`
-- [ ] Use `AnsiConsole.Prompt` with `SelectionPrompt<string>` for menu selection
-- [ ] Show calculator results in a Spectre `Table` widget
-- [ ] Settings editor using `AnsiConsole.Prompt` with `TextPrompt<T>` for each field
-- [ ] Validation feedback using Spectre markup (green/red text)
+#### Step 3 — Rewrite `Program.fs` with Spectre ✅
+- [x] Interactive main menu via `SelectionPrompt<string>` (arrow keys to navigate)
+- [x] Calculator prompts daily NET, shows results in a formatted `Table`
+- [x] Settings editor with `TextPrompt<T>` for all 5 fields (with validation)
+- [x] Figlet ASCII art header on launch
+- [x] Reuses `SettingsManager.Load()`/`Save()`, `ForfettarioCalculator`
 
-#### Step 3 — Wire up with Settings modules
-- [ ] Reuse `SettingsManager.Load()` and `Save()` (from `feat/02_settings_config`)
-- [ ] Reuse `ForfettarioCalculator` and `RalCalculator` (from `feat/02_settings_config`)
-- [ ] Pass settings to calculators via the common `Settings` type
-
-#### Step 4 — Test build & run
-- [ ] `dotnet build` succeeds
-- [ ] `dotnet run` shows interactive menu
-- [ ] Calculator produces correct results displayed in table format
-- [ ] Settings editor round-trips correctly (load → edit → save → reload)
+#### Step 4 — Test build & run ✅
+- [x] `dotnet build` succeeds (0 warnings, 0 errors)
+- [x] `dotnet test` passes (18/18)
+- [x] `dotnet run` shows interactive menu (verified on TTY; `/dev/null` fails as expected)
 
 ### Notes
 
 | Topic | Details |
 |---|---|
 | Library | `Spectre.Console` v0.50.0 — stable, well-documented |
-| Pattern | Sequential prompt-based flow (no Elmish). Use `AnsiConsole.Status` for loading, `AnsiConsole.Progress` if needed |
-| Key APIs | `SelectionPrompt`, `TextPrompt`, `Table`, `Panel`, `Rule`, `Markup` |
-| Existing code | Settings modules already done on `02` branch — we branch from there |
-
----
-
-## Open / Stale Branches
-
-| Branch | Status | Notes |
-|---|---|---|
-| `feat/03_menu_settings` | ABANDONED | Mire v0.7.0 — compiled but crashed at runtime (libc DLL not found) |
+| Pattern | Sequential prompt-based flow (no Elmish) |
+| Key APIs used | `SelectionPrompt`, `TextPrompt`, `Table`, `Rule`, `FigletText`, `Status` |
 
 ---
 
 ## Backlog
 
-### Simplify Billing Days Logic
-- [x] Replace monthly accruals (`WorkingDaysPerMonth`, `HolidayAccrualPerMonth`) with a single annual effective billable days field.
-- [x] Align `ForfettarioConfig` and `RalConfig` with the new simplified model.
-- [ ] Finalize full migration to unified `Settings` record across all modules.
+### Refactor calculators to use unified `Settings`
+- [ ] In `ForfettarioCalculator.fs`: remove `ForfettarioConfig`, change `generateReport` to accept `Settings`
+- [ ] In `RalCalculator.fs`: remove `RalConfig`, update `computeRal` to accept `Settings`
+- [ ] Update tests to use new types
+- [ ] Add `SettingsManager` tests (load/save round-trip, validation)
 
 ### Backward Calculator Convergence Analysis
-- [x] Add convergence analysis notes to backlog (epsilon exit strategy documented)
 - [ ] Fix binary search termination condition in `OfDailyNet`
   - Current issue: `(lo + hi) / 2m` stalls when `hi - lo < 2` due to decimal truncation
   - Fix: add epsilon exit (`hi - lo < 0.01m`) alongside max-iteration guard
@@ -79,19 +60,6 @@
 ### CLI Enhancement
 - [ ] Add CLI flags to override default configuration values
 
-### Refactor calculators to use unified `Settings`
-- [ ] In `ForfettarioCalculator.fs`:
-  - Remove `ForfettarioConfig` type and `defaultConfig` value
-  - Change `generateReport` signature to accept `Settings`
-  - Use `SettingsValidator.resolveCoefficient` etc.
-- [ ] In `RalCalculator.fs`:
-  - Remove `RalConfig` type (keep `FullConfig` wrapping `Settings` + derived rates)
-  - Update `computeRal` to read fields from `Settings.User`
-  - Replace `createDefaultConfig` with `SettingsValidator.defaultSettings`
-  - Move rate helpers into `SettingsValidator` module
-- [ ] Update existing tests to use new types
-- [ ] Add `SettingsManager` tests
-
 ## Done
 
 1. Creation of project
@@ -100,3 +68,4 @@
 4. RAL Calculator implementation
 5. Settings Configuration (Core Engine) — types, validator, manager
 6. Mire TUI attempt (abandoned — runtime crash)
+7. Spectre.Console TUI — interactive menu, calculator, settings editor
