@@ -14,11 +14,9 @@
 
 The user enters a **daily net** (or annual) and gets: Fatturato (gross), INPS, Imposta Sostitutiva, Netto annuo.
 
-#### Completed
-- [x] Fix cost inclusion — `ForfettarioCalculator.generateReport` now subtracts `AnnualGeneralCosts` from taxable income.
-- [x] Rename type `Report` → `ForfettarioResult` in `ForfettarioCalculator.fs`.
-
 #### Task 2.1 — Rename `generateReport` → `calculateForfettario`
+**Branch:** `feat/06_rename_generatereport`
+**Goal:** Rename the function `generateReport` to `calculateForfettario` and update all callers.
 **File:** `code/src/PartitaIva.Core/ForfettarioCalculator.fs`
 - Rename the function `generateReport` to `calculateForfettario`.
 - Update ALL callers. Search with: `grep -rn "generateReport" code/` to find every reference.
@@ -197,3 +195,5 @@ The user enters a Forfettario scenario (e.g. fatturato €65k) and an employee s
 13. PDF Export — QuestPDF per report RAL, codici ATECO e guida regime
 14. Estrazione Settings Editor — da `Program.fs` a modulo dedicato
 15. UX Polish batch — colori, label italianizzate (NET → Netto), tariffa oraria
+16. Fix cost inclusion — `AnnualGeneralCosts` sottratto dal Reddito Imponibile nel calcolo forfettario
+17. Rename type `Report` → `ForfettarioResult` in `ForfettarioCalculator.fs`
