@@ -119,7 +119,7 @@ let saveRalReport (res: RalResult) (settings: Settings) (outputPath: string) : u
             page.Margin(2.0f, Unit.Centimetre) |> ignore
             page.DefaultTextStyle(fun t -> t.FontFamily("Arial")) |> ignore
 
-            page.Header().Element(titleStyle).Text("Calcolo RAL — Regime Forfettario") |> ignore
+            page.Header().Element(titleStyle).Text("Calcolo Forfettario") |> ignore
 
             let now = DateTime.Now.ToString("dd/MM/yyyy HH:mm")
 
@@ -143,8 +143,11 @@ let saveRalReport (res: RalResult) (settings: Settings) (outputPath: string) : u
                         table.Cell().Element(cellStyle).Text(label) |> ignore
                         table.Cell().Element(cellStyle).AlignRight().Text(value) |> ignore
 
+                    let dailyNet = res.InputDailyNet |> Option.defaultValue 0m
+
+                    addRow "Netto Giornaliero" $"{dailyNet:F2} EUR"
                     addRow "Lordo Giornaliero" $"{res.DailyGross:F2} EUR"
-                    addRow "Lordo Annuo (RAL)" $"{res.AnnualGross:F2} EUR"
+                    addRow "Lordo Annuo (Fatturato)" $"{res.AnnualGross:F2} EUR"
                     addRow "Reddito Imponibile" $"{res.RedditoImponibile:F2} EUR"
                     addRow "Contributi INPS" $"{res.InpsContributions:F2} EUR"
                     addRow "Imposta Sostitutiva" $"{res.SubstituteTax:F2} EUR"
@@ -169,9 +172,6 @@ let saveRalReport (res: RalResult) (settings: Settings) (outputPath: string) : u
                         table.Cell().Element(cellStyle).Text(label) |> ignore
                         table.Cell().Element(cellStyle).AlignRight().Text(value) |> ignore
 
-                    let dailyNet = res.InputDailyNet |> Option.defaultValue 0m
-
-                    addRow "Netto Giornaliero" $"{dailyNet:F2} EUR"
                     addRow "Giorni lavorativi/anno" $"{settings.EffectiveWorkdaysPerYear}"
                     addRow "Codice ATECO" settings.AtecoCode
                     addRow "Coefficiente redditivita" $"{coeff:P0}"

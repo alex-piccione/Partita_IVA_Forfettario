@@ -37,11 +37,11 @@ let ``GrossFromNet_InverseWorks_returns_same_value``() =
 
 [<Test>]
 let ``Report_ProducesPositiveValues_gross_is_positive_and_below_threshold_true_at300PerDay``() =
-    let report = generateReport 300.0m zeroRateSettings
-    test <@ report.RequiredDailyGross > 0.0m @>
+    let report = calculateForfettario 300.0m zeroRateSettings
+    test <@ report.DailyGross > 0.0m @>
     test <@ report.BelowThreshold @>
 
 [<Test>]
 let ``DefaultSettings_Below85kAt300PerDay_stays_under_limit_true``() =
-    let report = generateReport 300.0m zeroRateSettings
+    let report = calculateForfettario 300.0m zeroRateSettings
     test <@ report.BelowThreshold @>

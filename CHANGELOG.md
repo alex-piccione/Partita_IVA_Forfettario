@@ -2,12 +2,16 @@
 
 ## [Unreleased] — merged to `main`
 
+### Fixed
+- **Cost inclusion in Forfettario calculator** — `generateReport` now subtracts `AnnualGeneralCosts` from taxable income (`Reddito Imponibile`) before applying INPS and substitute tax rates. Fixes overestimation of taxes.
+
 ### Added
 - **Project vision update** — README and TODO restructured around 3 use cases: Forfettario Calculator, Employee RAL Calculator, Comparison feature
 - **Settings editor extracted** — `editSettings` moved from `Program.fs` to dedicated `SettingsEditor.fs` module; reduced `Program.fs` by ~85 lines
 - **Hourly rate display** — `Tariffa Oraria (8h)` shown in config table (NET Giornaliero / 8)
 
 ### Changed
+- **Rename `Report` → `ForfettarioResult`** — type renamed for clarity in `ForfettarioCalculator.fs`.
 - **Menu label** — "Calcola RAL" → "Calcola Fatturato e Netto" for clarity
 - **UI labels** — `NET` → `Netto` in console and PDF export (e.g. `Netto Annuo`, `Netto Giornaliero`)
 - **Settings editor colors** — description text changed from barely-readable `[dim]` to visible `[grey89]`

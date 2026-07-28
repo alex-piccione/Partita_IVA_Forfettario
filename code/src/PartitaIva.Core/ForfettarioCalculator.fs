@@ -52,9 +52,9 @@ let isBelowThreshold (annualRicci:decimal) : bool =
 
 /// Full report: given target daily net, produce all relevant figures.
 type ForfettarioResult = {
-    TargetDailyNet    : decimal
-    RequiredDailyGross: decimal
-    RequiredAnnualGross: decimal
+    DailyNet    : decimal
+    DailyGross: decimal
+    AnnualGross: decimal
     EstimatedRedditoImponibile : decimal
     EstimatedINPS          : decimal
     CostsDeduction     : decimal
@@ -63,11 +63,11 @@ type ForfettarioResult = {
     BelowThreshold         : bool
 }
 
-let generateReport (targetDailyNet:decimal) (settings:Settings) : ForfettarioResult =
-    let dailyGross = calculateGrossFromNet targetDailyNet settings
+let calculateForfettario (dailyNet:decimal) (settings:Settings) : ForfettarioResult =
+    let dailyGross = calculateGrossFromNet dailyNet settings
     
     let annualGross  = annualizeDaily dailyGross settings.EffectiveWorkdaysPerYear
-    let annualNet    = annualizeDaily targetDailyNet settings.EffectiveWorkdaysPerYear
+    let annualNet    = annualizeDaily dailyNet settings.EffectiveWorkdaysPerYear
     
     let c = SettingsValidator.resolveCoefficient settings.AtecoCode
     let i = SettingsValidator.resolveInpsRate settings.YearsOfPartitaIva
@@ -80,9 +80,9 @@ let generateReport (targetDailyNet:decimal) (settings:Settings) : ForfettarioRes
     let substituteTax      = taxableBase * t
     
     {
-        TargetDailyNet           = targetDailyNet
-        RequiredDailyGross       = dailyGross
-        RequiredAnnualGross      = annualGross
+        DailyNet           = dailyNet
+        DailyGross       = dailyGross
+        AnnualGross      = annualGross
         EstimatedRedditoImponibile = redditoImponibile
         EstimatedINPS            = inpsContributions
         CostsDeduction     = costsDeduction

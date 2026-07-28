@@ -1,13 +1,27 @@
 module PartitaIva.Console.Program
 
+open System
+open System.Globalization
 open Spectre.Console
 open PartitaIva.Core
 open PartitaIva.Core.SettingsManager
 open PartitaIva.Core.SettingsValidator
 open PartitaIva.Core.ForfettarioCalculator
 open PartitaIva.Core.PdfExport
-
 open System.IO
+
+/// Ask a yes/no question with Italian [s/n] instead of English [y/n].
+let private confirmIt (question: string) : bool =
+    AnsiConsole.Prompt(
+        TextPrompt<bool>(question)
+            .AddChoice(true)
+            .AddChoice(false)
+            .DefaultValue(true)
+            .WithConverter(fun v -> if v then "s" else "n")
+    )
+
+CultureInfo.DefaultThreadCurrentCulture <- CultureInfo.GetCultureInfo("it-IT")
+CultureInfo.DefaultThreadCurrentUICulture <- CultureInfo.GetCultureInfo("it-IT")
 open System
 
 // Set QuestPDF license (free Community tier for <$1M revenue)
@@ -126,8 +140,8 @@ let private mainMenu () : string =
 // Shared result display
 // ============================================================
 
-let private displayResults (targetDailyNet: decimal) (settings: Settings) =
-    let report = generateReport targetDailyNet settings
+let private displayResults (dailyNet: decimal) (settings: Settings) =
+    let report = calculateForfettario dailyNet settings
 
     // ---- Table 1: Results ----
     let resultTable = Table()
@@ -138,18 +152,19 @@ let private displayResults (targetDailyNet: decimal) (settings: Settings) =
     resValueCol.Alignment <- Justify.Right
     resultTable.AddColumns(resMetricCol, resValueCol) |> ignore
 
-    resultTable.AddRow("Lordo Giornaliero", $"{report.RequiredDailyGross:F2} EUR") |> ignore
-    resultTable.AddRow("[bold yellow]Lordo Annuo (RAL)[/]", $"{report.RequiredAnnualGross:F2} EUR") |> ignore
+    resultTable.AddRow("Netto Giornaliero", $"{dailyNet:F2} EUR") |> ignore
+    resultTable.AddRow("Lordo Giornaliero", $"{report.DailyGross:F2} EUR") |> ignore
+    resultTable.AddRow("[bold yellow]Lordo Annuo (RAL)[/]", $"[yellow]{report.AnnualGross:F2} EUR[/]") |> ignore
     resultTable.AddRow("Reddito Imponibile", $"{report.EstimatedRedditoImponibile:F2} EUR") |> ignore
     resultTable.AddRow("Contributi INPS", $"{report.EstimatedINPS:F2} EUR") |> ignore
     resultTable.AddRow("Imposta Sostitutiva", $"{report.EstimatedSubstituteTax:F2} EUR") |> ignore
-    resultTable.AddRow("Netto Annuo", $"{report.EstimatedAnnualNet:F2} EUR") |> ignore
+    resultTable.AddRow("[bold yellow]Netto Annuo[/]", $"[yellow]{report.EstimatedAnnualNet:F2} EUR[/]") |> ignore
 
     let thresholdMarkup =
         if report.BelowThreshold then
-            $"[green]Sì ({report.RequiredAnnualGross:F2} < 85.000)[/]"
+            $"[green]Sì ({report.AnnualGross:F2} < 85.000)[/]"
         else
-            $"[red]No ({report.RequiredAnnualGross:F2} >= 85.000)[/]"
+            $"[red]No ({report.AnnualGross:F2} >= 85.000)[/]"
     resultTable.AddRow("Sotto soglia 85k EUR", thresholdMarkup) |> ignore
 
     AnsiConsole.Write(resultTable)
@@ -171,8 +186,7 @@ let private displayResults (targetDailyNet: decimal) (settings: Settings) =
     let inps    = SettingsValidator.resolveInpsRate settings.YearsOfPartitaIva
     let taxRate = SettingsValidator.resolveSubstituteTaxRate settings.YearsOfPartitaIva
 
-    cfgTable.AddRow("Netto Giornaliero (Tariffa Giornaliera)", $"{targetDailyNet:F2} EUR") |> ignore
-    cfgTable.AddRow("Tariffa Oraria (8h)", $"{targetDailyNet / 8m:F2} EUR/h") |> ignore
+    cfgTable.AddRow("Tariffa Oraria (8h)", $"{dailyNet / 8m:F2} EUR/h") |> ignore
     cfgTable.AddRow("Giorni lavorativi/anno", $"{settings.EffectiveWorkdaysPerYear}") |> ignore
     cfgTable.AddRow("Codice ATECO", settings.AtecoCode) |> ignore
     cfgTable.AddRow("Coefficiente redditivita", $"{coeff:P0}") |> ignore
@@ -183,14 +197,14 @@ let private displayResults (targetDailyNet: decimal) (settings: Settings) =
 
     // ---- Save as PDF prompt ----
     AnsiConsole.WriteLine()
-    if AnsiConsole.Confirm("Salvare il report come PDF?") then
+    if confirmIt "Salvare il report come PDF?" then
         let dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".partitaiva", "reports")
         Directory.CreateDirectory(dir) |> ignore
         let filename = $"ral_report_{DateTime.Now:yyyyMMdd_HHmmss}.pdf"
         let path = Path.Combine(dir, filename)
         try
             let fc = RalCalculator.buildFullConfig settings
-            let ralResult = RalCalculator.computeRal (RalCalculator.OfDailyNet targetDailyNet) fc
+            let ralResult = RalCalculator.computeRal (RalCalculator.OfDailyNet dailyNet) fc
             saveRalReport ralResult settings path
             AnsiConsole.MarkupLineInterpolated $"[green]Report salvato: {path}[/]"
         with ex ->
@@ -207,9 +221,9 @@ let private displayResults (targetDailyNet: decimal) (settings: Settings) =
 let private runCalculatorInteractive (settings: Settings) =
     AnsiConsole.Write(Rule("[bold green]Calcolo Fatturato e Netto[/]"))
 
-    let targetDailyNet =
+    let dailyNet =
         AnsiConsole.Prompt(
-            TextPrompt<decimal>("[yellow]Importo NETTO giornaliero desiderato (EUR):[/]")
+            TextPrompt<decimal>("[yellow]Importo NETTO giornaliero (EUR):[/]")
                 .PromptStyle(Style(foreground = Color.Cyan))
                 .ValidationErrorMessage("[red]Inserire un numero valido[/]")
                 .Validate(fun v ->
@@ -223,7 +237,7 @@ let private runCalculatorInteractive (settings: Settings) =
             ctx.SpinnerStyle <- Style(foreground = Color.Green)
         )
 
-    displayResults targetDailyNet settings
+    displayResults dailyNet settings
 
 // ============================================================
 // Calculator — non-interactive (daily net from CLI)
@@ -256,7 +270,7 @@ let private showAtecoCodes () =
     AnsiConsole.Write(table)
 
     AnsiConsole.WriteLine()
-    if AnsiConsole.Confirm("Salvare l'elenco come PDF?") then
+    if confirmIt "Salvare l'elenco come PDF?" then
         let dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".partitaiva", "reports")
         Directory.CreateDirectory(dir) |> ignore
         let path = Path.Combine(dir, $"ateco_codes_{DateTime.Now:yyyyMMdd_HHmmss}.pdf")
@@ -308,7 +322,7 @@ Il Regime Forfettario è un regime fiscale agevolato per persone fisiche che
 """
 
     AnsiConsole.WriteLine()
-    if AnsiConsole.Confirm("Salvare questa guida come PDF?") then
+    if confirmIt "Salvare questa guida come PDF?" then
         let dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".partitaiva", "reports")
         Directory.CreateDirectory(dir) |> ignore
         let path = Path.Combine(dir, $"regime_forfettario_info_{DateTime.Now:yyyyMMdd_HHmmss}.pdf")
