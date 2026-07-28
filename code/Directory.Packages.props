@@ -6,6 +6,6 @@
     <PackageVersion Include="Microsoft.NET.TestRunnerVisualizer" Version="1.0.0" />
     <PackageVersion Include="FSharp.Core" Version="10.1.302" />
     <PackageVersion Include="Unquote" Version="7.0.1" />
-    <PackageVersion Include="Spectre.Console" Version="0.50.0" />
+    <PackageVersion Include="Spectre.Console" Version="0.57.2" />
   </ItemGroup>
 </Project>
