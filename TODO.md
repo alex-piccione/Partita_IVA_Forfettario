@@ -14,6 +14,11 @@
 
 The user enters a **daily net** (or annual) and gets: Fatturato (gross), INPS, Imposta Sostitutiva, Netto annuo.
 
+#### Bugs
+- [ ] Bug #1 — Nome file PDF: `ral_report_` → `fatturato_report_`
+- [ ] Bug #2 — UI console: "Lordo Annuo (RAL)" → "Lordo Annuo (Fatturato)"
+- [ ] Bug #3 — PDF usa `RalCalculator` invece di `calculateForfettario` (Task 2.4 originale — numeri potrebbero differire)
+
 
 
 #### Task 2.2 — Expand `ForfettarioResult` to include all calculation parameters
@@ -60,34 +65,6 @@ TotalPensionContribution     : decimal  // EstimatedINPS + VoluntaryPensionContr
 - `TotalPensionContribution = inpsContributions + settings.VoluntaryPensionContribution`
 
 **Note:** Voluntary pension does NOT reduce the taxable base. It is just tracked for display and for Use Case 3 (pension comparison).
-
-#### Task 2.4 — Unify PDF export to use `calculateForfettario` (not `RalCalculator`)
-**File:** `code/src/PartitaIva.Console/Program.fs` — function `displayResults` (around line 170-180)
-**File:** `code/src/PartitaIva.Core/PdfExport.fs` — function `saveRalReport`
-
-**Problem:** The TUI display uses `ForfettarioCalculator.calculateForfettario` but the PDF export uses `RalCalculator.computeRal`. This means the PDF could show different numbers than the screen.
-
-**Step A:** In `Program.fs`, replace the PDF section inside `displayResults`:
-```fsharp
-// REMOVE these lines:
-let fc = RalCalculator.buildFullConfig settings
-let ralResult = RalCalculator.computeRal (RalCalculator.OfDailyNet targetDailyNet) fc
-saveRalReport ralResult settings path
-
-// REPLACE WITH:
-saveForfettarioReport report settings path
-```
-Where `report` is the `ForfettarioResult` already computed at the top of `displayResults`.
-
-**Step B:** In `PdfExport.fs`, rename `saveRalReport` → `saveForfettarioReport` and change the signature to accept `ForfettarioResult` instead of `RalResult`:
-```fsharp
-let saveForfettarioReport (result: ForfettarioCalculator.ForfettarioResult) (settings: Settings) (outputPath: string) : unit =
-```
-Update the function body to read from `ForfettarioResult` fields instead of `RalResult` fields. The field names are similar but use the `ForfettarioResult` ones (e.g. `result.RequiredAnnualGross` instead of `res.AnnualGross`).
-
-**Step C:** Remove `open PartitaIva.Core.RalCalculator` from `PdfExport.fs` if no longer needed.
-
-**Step D:** Verify with: `grep -rn "RalCalculator" code/src/PartitaIva.Console/` — should return ZERO results.
 
 #### Task 2.5 — Rewrite `RalCalculator` for the EMPLOYEE regime (not Forfettario)
 **File:** `code/src/PartitaIva.Core/RalCalculator.fs`
