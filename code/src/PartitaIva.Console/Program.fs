@@ -5,6 +5,12 @@ open PartitaIva.Core
 open PartitaIva.Core.SettingsManager
 open PartitaIva.Core.SettingsValidator
 open PartitaIva.Core.ForfettarioCalculator
+open PartitaIva.Core.PdfExport
+
+open System.IO
+open System
+
+// Set QuestPDF license (free Community tier for <$1M revenue)
 
 // ============================================================
 // CLI argument parsing
@@ -109,6 +115,8 @@ let private mainMenu () : string =
             HighlightStyle = Style(foreground = Color.Yellow, background = Color.Blue)
         ).AddChoices(
             "Calcola RAL",
+            "Codici ATECO",
+            "Info Regime Forfettario",
             "Configura Parametri",
             "Esci"
         )
@@ -172,6 +180,21 @@ let private displayResults (targetDailyNet: decimal) (settings: Settings) =
 
     AnsiConsole.Write(cfgTable)
 
+    // ---- Save as PDF prompt ----
+    AnsiConsole.WriteLine()
+    if AnsiConsole.Confirm("Salvare il report come PDF?") then
+        let dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".partitaiva", "reports")
+        Directory.CreateDirectory(dir) |> ignore
+        let filename = $"ral_report_{DateTime.Now:yyyyMMdd_HHmmss}.pdf"
+        let path = Path.Combine(dir, filename)
+        try
+            let fc = RalCalculator.buildFullConfig settings
+            let ralResult = RalCalculator.computeRal (RalCalculator.OfDailyNet targetDailyNet) fc
+            saveRalReport ralResult settings path
+            AnsiConsole.MarkupLineInterpolated $"[green]Report salvato: {path}[/]"
+        with ex ->
+            AnsiConsole.MarkupLineInterpolated $"[red]Errore durante il salvataggio: {ex.Message}[/]"
+
     AnsiConsole.WriteLine()
     AnsiConsole.MarkupLine("[dim]Premere un tasto per tornare al menu...[/]")
     System.Console.ReadKey(true) |> ignore
@@ -210,6 +233,93 @@ let private runCalculatorWithSettings (dailyNet: decimal) (settings: Settings) =
     AnsiConsole.MarkupLineInterpolated $"[dim]NET giornaliero: {dailyNet:F2} EUR[/]"
     AnsiConsole.WriteLine()
     displayResults dailyNet settings
+
+// ============================================================
+// ATECO info display
+// ============================================================
+
+let private showAtecoCodes () =
+    AnsiConsole.Write(Rule("[bold green]Codici ATECO[/]"))
+
+    let table = Table()
+    table.Border <- TableBorder.Rounded
+    table.AddColumns(
+        TableColumn("[yellow]Codice[/]"),
+        TableColumn("[yellow]Descrizione[/]"),
+        TableColumn("[yellow]Coeff.[/]").Alignment(Justify.Right)
+    ) |> ignore
+
+    for entry in PdfExport.atecoEntriesForDisplay () do
+        table.AddRow(entry.Code, entry.Description, $"{entry.Coefficient:P0}") |> ignore
+
+    AnsiConsole.Write(table)
+
+    AnsiConsole.WriteLine()
+    if AnsiConsole.Confirm("Salvare l'elenco come PDF?") then
+        let dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".partitaiva", "reports")
+        Directory.CreateDirectory(dir) |> ignore
+        let path = Path.Combine(dir, $"ateco_codes_{DateTime.Now:yyyyMMdd_HHmmss}.pdf")
+        try
+            saveAtecoCodes path
+            AnsiConsole.MarkupLineInterpolated $"[green]Salvato: {path}[/]"
+        with ex ->
+            AnsiConsole.MarkupLineInterpolated $"[red]Errore: {ex.Message}[/]"
+
+    AnsiConsole.WriteLine()
+    AnsiConsole.MarkupLine("[dim]Premere un tasto per tornare al menu...[/]")
+    System.Console.ReadKey(true) |> ignore
+
+// ============================================================
+// Regime Forfettario info display
+// ============================================================
+
+let private showRegimeInfo () =
+    AnsiConsole.Write(Rule("[bold green]Info Regime Forfettario[/]"))
+
+    AnsiConsole.MarkupLine """
+[bold]Cos'è il Regime Forfettario?[/]
+
+Il Regime Forfettario è un regime fiscale agevolato per persone fisiche che
+[green]esercitano attività di impresa, arte o professione in modo abituale[/].
+È caratterizzato da una tassazione sostitutiva ridotta e da esenzione IVA.
+
+[bold]Requisiti di accesso[/]
+  - Ricavi/compensi non superiori [red]a 85.000 EUR annui[/]
+  - Spese per lavoro dipendente non superiori a 20.000 EUR annui
+  - Non aver sostenuto spese per beni strumentali > 20.000 EUR
+  - Non partecipare a società di persone, SRL trasparenti o associazioni
+
+[bold]Come funziona il calcolo[/]
+  1. Fatturato annuo (lordo incassato)
+  2. [yellow]Reddito imponibile[/] = Fatturato × Coefficiente redditività
+  3. [yellow]Contributi INPS[/] = Reddito imponibile × 26% (Gestione Separata)
+  4. [yellow]Base imponibile[/] = Reddito imponibile − INPS − Costi deducibili
+  5. [yellow]Imposta sostitutiva[/] = Base imponibile × Aliquota
+  6. [yellow]Netto annuo[/] = Fatturato − INPS − Imposta sostitutiva
+
+[bold]Aliquote sostitutive[/]
+  - [green]Primi 5 anni[/] di attività: 5%
+  - [yellow]Dal 6° anno[/] in poi: 15%
+
+[bold]Soglia degli 85.000 EUR[/]
+  Il fatturato annuo non deve superare 85.000 EUR. Se superato, [red]si esce[/]
+  dal Regime Forfettario e si applica il regime ordinario IVA.
+"""
+
+    AnsiConsole.WriteLine()
+    if AnsiConsole.Confirm("Salvare questa guida come PDF?") then
+        let dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".partitaiva", "reports")
+        Directory.CreateDirectory(dir) |> ignore
+        let path = Path.Combine(dir, $"regime_forfettario_info_{DateTime.Now:yyyyMMdd_HHmmss}.pdf")
+        try
+            saveRegimeInfo path
+            AnsiConsole.MarkupLineInterpolated $"[green]Salvato: {path}[/]"
+        with ex ->
+            AnsiConsole.MarkupLineInterpolated $"[red]Errore: {ex.Message}[/]"
+
+    AnsiConsole.WriteLine()
+    AnsiConsole.MarkupLine("[dim]Premere un tasto per tornare al menu...[/]")
+    System.Console.ReadKey(true) |> ignore
 
 // ============================================================
 // Settings editor
@@ -309,6 +419,9 @@ let main args =
     if shouldExit then
         0
     else
+        // Set QuestPDF license (free Community tier)
+        QuestPDF.Settings.License <- QuestPDF.Infrastructure.LicenseType.Community
+
         let figlet = FigletText("Partita IVA")
         figlet.Justification <- Justify.Left
         figlet.Color <- Color.Yellow
@@ -330,6 +443,8 @@ let main args =
             while running do
                 match mainMenu () with
                 | "Calcola RAL" -> runCalculatorInteractive effectiveSettings
+                | "Codici ATECO" -> showAtecoCodes ()
+                | "Info Regime Forfettario" -> showRegimeInfo ()
                 | "Configura Parametri" -> editSettings effectiveSettings
                 | "Esci" ->
                     running <- false

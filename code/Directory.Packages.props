@@ -7,5 +7,6 @@
     <PackageVersion Include="FSharp.Core" Version="10.1.302" />
     <PackageVersion Include="Unquote" Version="7.0.1" />
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
+    <PackageVersion Include="QuestPDF" Version="2026.7.1" />
   </ItemGroup>
 </Project>

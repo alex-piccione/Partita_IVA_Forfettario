@@ -4,8 +4,10 @@
     <Compile Include="SettingsManager.fs" />
     <Compile Include="ForfettarioCalculator.fs" />
     <Compile Include="RalCalculator.fs" />
+    <Compile Include="PdfExport.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
+    <PackageReference Include="QuestPDF" />
   </ItemGroup>
 </Project>
