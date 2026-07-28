@@ -53,7 +53,7 @@ module SettingsManager =
         let resolved = resolvePath path
         match resolved with
         | None ->
-            eprintfn "[warn] No settings file found — using embedded defaults."
+            eprintfn "[Attenzione] I parametri non sono stati impostati, si stanno usando i valori predefiniti."
             SettingsValidator.defaultSettings
         | Some filePath ->
             try
