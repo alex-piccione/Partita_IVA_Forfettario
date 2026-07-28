@@ -5,15 +5,18 @@
 ## Backlog
 
 ### SettingsManager Tests
-- Load/save round-trip test
-- Validation test
+- [ ] Load/save round-trip test
+- [ ] Validation test
 
 ### Refactoring
-- **Extract Settings editor out of `Program.fs`** — `Program.fs` is doing too much (CLI parsing, menus, calculator, display logic, settings editing); split `editSettings` into its own module/file
+- [ ] **Extract Settings editor out of `Program.fs`** — `Program.fs` is doing too much (CLI parsing, menus, calculator, display logic, settings editing); split `editSettings` into its own module/file
 
 ### UX Polish
-- **Settings editor: ESC to exit** — allow cancelling settings edit with ESC key (Spectre.Console `SelectionPrompt` supports it; need to research how for `TextPrompt`)
-- **Settings editor: show current value explicitly** — add a line like `[dim]Valore courant: {current.X}[/]` before each prompt, so the user sees it even if they blank the field
+- [ ] **Settings editor: ESC to exit** — allow cancelling settings edit with ESC key (Spectre.Console `SelectionPrompt` supports it; need to research how for `TextPrompt`)
+- [ ] **Settings editor: show current value explicitly** — add a line like `[dim]Valore courant: {current.X}[/]` before each prompt, so the user sees it even if they blank the field
+
+### PDF Output
+- [ ] **Make PDF output path configurable in Settings** — currently hardcoded as `~/.partitaiva/reports/` in three places in `Program.fs` (RAL report, ATECO list, regime info guide). Add an optional `PdfOutputDir: string option` field to `Settings`. If None, fall back to the current default (`Path.Combine(UserProfile, ".partitaiva", "reports")`). Update `SettingsEditor` to let user set/change this path.
 
 ## Done
 
