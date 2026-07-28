@@ -29,3 +29,4 @@
 5. Settings Configuration (Core Engine) — types, validator, manager
 6. Mire TUI attempt (abandoned — runtime crash)
 7. Spectre.Console TUI — interactive menu, calculator, settings editor
+8. Merge feat/02 (Settings Config) + feat/04 (Spectre TUI) into main
