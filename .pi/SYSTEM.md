@@ -14,7 +14,7 @@ KEEP the DEV.md file updated.
 
 ## Workflow
 
-A new task, planned wit huser approval, is implementd in this way:
+A new task, planned with user approval, is implemented in this way:
 
 1. Decide a branch name
 2. Update TODO with branch name and clear steps and description
