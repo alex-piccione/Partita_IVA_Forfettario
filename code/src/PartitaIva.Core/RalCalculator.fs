@@ -124,14 +124,16 @@ let computeRal (input : InputMode) (config : FullConfig) : RalResult =
         let targetAnnualNet = dailyNetAmount * 365.0m
 
         // Binary search for the annual GROSS whose computed NET equals targetAnnualNet.
-        // Guaranteed O(log n) convergence regardless of scale.
+        // Dynamic upper bound: 3x target net plus costs covers even the lowest coefficients.
         let mutable lo = 0m
-        let mutable hi = 1_000_000m   // generous upper bound
+        let mutable hi = max 1000m (targetAnnualNet * 3m + config.User.AnnualGeneralCosts)
 
-        for _ in 1 .. 100 do         // log2(1M/0.01) ~ 28; 100 is plenty
+        let mutable iter = 0
+        while iter < 100 && hi - lo >= 0.01m do
             let mid = (lo + hi) / 2m
             let netAtMid = netFromAnnualGross mid config
             if netAtMid > targetAnnualNet then hi <- mid else lo <- mid
+            iter <- iter + 1
 
         let finalAnnualGross = (lo + hi) / 2m
 

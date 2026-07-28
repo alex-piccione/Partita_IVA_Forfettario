@@ -114,3 +114,42 @@ let ``ResolveSubstituteTax_Rate_SixthYearOnwards_year10_returns_15percent``() =
 let ``ResolveInps_Rate_Returns26Percent_anyYear``() =
     let actual = SettingsValidator.resolveInpsRate 1
     test <@ actual = 0.26m @>
+
+// ---- Round-trip precision tests for OfDailyNet binary search ----
+
+[<Test>]
+let ``OfDailyNet_RoundTrip_AnnualNetOver365_matches_dailyNet_within_epsilon``() =
+    let testCases = [ 10m; 50m; 100m; 150m; 200m; 233m; 500m; 1000m ]
+    for dailyNet in testCases do
+        let fc = buildFC defaultSettings
+        let res : RalResult = computeRal (OfDailyNet dailyNet) fc
+        let netPerDay = res.AnnualNet / 365.0m
+        test <@ abs (netPerDay - dailyNet) < 0.05m @>
+
+[<Test>]
+let ``OfDailyNet_RoundTrip_SmallAmounts_converge_without_stalling``() =
+    let testCases = [ 0.01m; 0.10m; 1m; 5m ]
+    for dailyNet in testCases do
+        let fc = buildFC defaultSettings
+        let res : RalResult = computeRal (OfDailyNet dailyNet) fc
+        test <@ res.AnnualGross >= 0m @>
+        test <@ res.AnnualNet >= 0m @>
+        let netPerDay = if res.AnnualNet = 0m then 0m else res.AnnualNet / 365.0m
+        test <@ abs (netPerDay - dailyNet) < 0.05m @>
+
+[<Test>]
+let ``OfDailyNet_RoundTrip_HighCostsDontBreakConvergence``() =
+    let highCostSettings = { defaultSettings with AnnualGeneralCosts = 50000m }
+    let fc = buildFC highCostSettings
+    let res : RalResult = computeRal (OfDailyNet 200m) fc
+    let netPerDay = res.AnnualNet / 365.0m
+    test <@ abs (netPerDay - 200m) < 0.05m @>
+    test <@ res.CostsDeduction <= res.RedditoImponibile @>
+
+[<Test>]
+let ``OfDailyNet_RoundTrip_ZeroCosts_roundtrips_accurately``() =
+    let zeroCostSettings = { defaultSettings with AnnualGeneralCosts = 0m }
+    let fc = buildFC zeroCostSettings
+    let res : RalResult = computeRal (OfDailyNet 150m) fc
+    let netPerDay = res.AnnualNet / 365.0m
+    test <@ abs (netPerDay - 150m) < 0.05m @>
