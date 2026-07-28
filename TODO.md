@@ -2,25 +2,7 @@
 
 ---
 
-## In Progress: fix/07_binary_search_convergence
-
-**Goal:** Fix the `OfDailyNet` binary search termination so it converges reliably, and validate with round-trip precision tests.
-
-**Context:**
-- Current code uses `(lo + hi) / 2m` which stalls when `hi - lo < 2` due to decimal truncation.
-- Fixed EUR 1M upper bound is inefficient for small amounts; replace with dynamic heuristic.
-- The fix pairs naturally with round-trip precision tests.
-
-**Steps:**
-- [x] Fix termination: epsilon exit (`hi - lo < 0.01m`) in while-loop guard.
-- [x] Dynamic upper bound: `targetAnnualNet * 3m + AnnualGeneralCosts` (floor 1000m).
-- [x] Add round-trip precision tests (4 new tests).
-- [x] Run `dotnet test` — all 22 green.
-- [ ] PR → merge → update CHANGELOG → cleanup TODO.
-
----
-
-## Backlog (post-merge)
+## Backlog
 
 ### SettingsManager Tests
 - [ ] Load/save round-trip test
@@ -53,3 +35,4 @@
 8. Merge feat/02 (Settings Config) + feat/04 (Spectre TUI) into main
 9. Unify calculators to use Settings (remove ForfettarioConfig, RalConfig, defaultConfig)
 10. UI Polish — Italian localization, two-table layout, RAL highlight, settings descriptions
+11. **Binary search convergence fix** — dynamic upper bound + epsilon exit in `OfDailyNet`; 4 round-trip precision tests added

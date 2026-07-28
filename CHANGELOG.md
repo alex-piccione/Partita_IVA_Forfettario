@@ -2,17 +2,19 @@
 
 ## [Unreleased] — merged to `main`
 
+### Fixed
+- **Binary search convergence in `RalCalculator.OfDailyNet`** — replaced fixed EUR 1M upper bound with dynamic heuristic (`max 1000m (targetAnnualNet * 3m + AnnualGeneralCosts)`); added epsilon exit (`hi - lo < 0.01m`) to prevent stall when `(lo+hi)/2m` truncates due to decimal precision. Round-trip tests verify `AnnualNet/365 ≈ dailyNet` within 0.05 EUR for standard, small, high-cost, and zero-cost scenarios.
+
 ### Added
 - **Settings Configuration** — `Settings` record type, `SettingsValidator`, `SettingsManager` (load/save as JSON)
 - **Spectre.Console TUI** — Interactive menu, calculator with formatted table, settings editor with validation, Figlet header
 - **Simplified annualization model** — replaced monthly accruals (`WorkingDaysPerMonth`, `HolidayAccrualPerMonth`) with single `EffectiveWorkdaysPerYear: int`
+- **Round-trip precision tests** — 4 new tests covering binary search accuracy
 
 ### Changed
 - `ForfettarioCalculator` and `RalCalculator` now use unified `Settings` types
 - `Program.fs` rewritten from raw `Console.ReadLine()` to Spectre.Console interactive flow
 - ATECO coefficient lookup centralized in `SettingsValidator`
-
-### Changed
 - **Unified calculators to use `Settings`** — `ForfettarioCalculator` and `RalCalculator` no longer have standalone config types; they accept `Settings` and derive rates from `SettingsValidator`
 - `Program.fs` calculator now uses user's saved settings instead of `defaultConfig`
 - `.fsproj` compilation order fixed (Settings must compile before calculators)
