@@ -3,7 +3,15 @@
 ## [Unreleased] — merged to `main`
 
 ### Added
-- **PDF Export** — QuestPDF-based generation for RAL reports, ATECO codes reference, and Regime Forfettario info guide; integrated save prompts in TUI screens; default storage dir `~/.partitaiva/reports/`
+- **Settings editor extracted** — `editSettings` moved from `Program.fs` to dedicated `SettingsEditor.fs` module; reduced `Program.fs` by ~85 lines
+- **Hourly rate display** — `Tariffa Oraria (8h)` shown in config table (NET Giornaliero / 8)
+
+### Changed
+- **Menu label** — "Calcola RAL" → "Calcola Fatturato e Netto" for clarity
+- **UI labels** — `NET` → `Netto` in console and PDF export (e.g. `Netto Annuo`, `Netto Giornaliero`)
+- **Settings editor colors** — description text changed from barely-readable `[dim]` to visible `[grey89]`
+
+### PDF Export — QuestPDF-based generation for RAL reports, ATECO codes reference, and Regime Forfettario info guide; integrated save prompts in TUI screens; default storage dir `~/.partitaiva/reports/`
 
 ### Fixed
 - **Binary search convergence in `RalCalculator.OfDailyNet`** — replaced fixed EUR 1M upper bound with dynamic heuristic (`max 1000m (targetAnnualNet * 3m + AnnualGeneralCosts)`); added epsilon exit (`hi - lo < 0.01m`) to prevent stall when `(lo+hi)/2m` truncates due to decimal precision. Round-trip tests verify `AnnualNet/365 ≈ dailyNet` within 0.05 EUR for standard, small, high-cost, and zero-cost scenarios.

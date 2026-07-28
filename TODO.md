@@ -2,20 +2,6 @@
 
 ---
 
-## In Progress: Extract Settings editor out of `Program.fs`
-
-- **Branch:** `feat/14_extract_settings_editor`
-- **Goal:** Move `editSettings` from `Program.fs` into its own `SettingsEditor.fs` module/file to reduce `Program.fs` complexity.
-- **Steps:**
-  - [x] Create branch `feat/14_extract_settings_editor`
-  - [x] Create `SettingsEditor.fs` in `PartitaIva.Console` project
-  - [x] Move `editSettings` function (make `public` instead of `private`)
-  - [x] Add `SettingsEditor.fs` to `.fsproj` (before `Program.fs`)
-  - [x] Remove `editSettings` from `Program.fs`, add internal call
-  - [x] Build & verify the TUI works (menu -> Configura Parametri)
-  - [x] Run tests (22 passed)
-  - [x] No remote — skip PR (local-only repo)
-
 ## Backlog
 
 ### SettingsManager Tests
@@ -23,12 +9,9 @@
 - [ ] Validation test
 
 ### UX Polish
-- [x] **Settings editor: lighter description text** — Changed `[dim]` to `[grey89]` for better contrast.
 - [ ] **Settings editor: ESC to exit** — allow cancelling settings edit with ESC key (Spectre.Console `SelectionPrompt` supports it; need to research how for `TextPrompt`)
 - [ ] **Settings editor: show current value per field** — add a line like `[grey89]Valore courant: {current.X}[/]` before each prompt
 - [ ] **Settings editor: summary preview upfront** — show a compact table of all current settings before prompting
-- [x] **Menu: rename "Calcola RAL" to "Calcola Fatturato e Netto"** — clearer description
-- [x] **Show hourly rate in report** — add "Tariffa Oraria (8h)" row from NET Giornaliero / 8
 
 ### PDF Output
 - [ ] **Auto-open PDF after save** — after successfully generating a PDF (RAL report, ATECO list, or regime guide), open it with the OS default viewer (`xdg-open` on Linux, `open` on macOS, `explorer.exe /select,<file>` on Windows).
@@ -49,3 +32,5 @@
 11. **Binary search convergence fix** -- dynamic upper bound + epsilon exit in `OfDailyNet`; 4 round-trip precision tests added
 12. **CLI flags** -- `--daily-net`, `--ateco`, `--years`, `--workdays`, `--costs`, `--prev-fatturato`, `--help` with override merge and non-interactive calculator mode
 13. **PDF Export** -- QuestPDF-based PDF generation for RAL reports, ATECO codes, and regime info
+14. **Settings Editor extraction** — moved `editSettings` from `Program.fs` into dedicated `SettingsEditor.fs` module
+15. **UX Polish batch** — description color `[dim]` → `[grey89]`, menu "Calcola RAL" → "Calcola Fatturato e Netto", hourly rate display, Italianized labels (NET → Netto)
