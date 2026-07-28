@@ -2,14 +2,25 @@
 
 ---
 
+## In Progress: Extract Settings editor out of `Program.fs`
+
+- **Branch:** `feat/14_extract_settings_editor`
+- **Goal:** Move `editSettings` from `Program.fs` into its own `SettingsEditor.fs` module/file to reduce `Program.fs` complexity.
+- **Steps:**
+  - [x] Create branch `feat/14_extract_settings_editor`
+  - [x] Create `SettingsEditor.fs` in `PartitaIva.Console` project
+  - [x] Move `editSettings` function (make `public` instead of `private`)
+  - [x] Add `SettingsEditor.fs` to `.fsproj` (before `Program.fs`)
+  - [x] Remove `editSettings` from `Program.fs`, add internal call
+  - [x] Build & verify the TUI works (menu -> Configura Parametri)
+  - [x] Run tests (22 passed)
+  - [ ] Create PR
+
 ## Backlog
 
 ### SettingsManager Tests
 - [ ] Load/save round-trip test
 - [ ] Validation test
-
-### Refactoring
-- [ ] **Extract Settings editor out of `Program.fs`** — `Program.fs` is doing too much (CLI parsing, menus, calculator, display logic, settings editing); split `editSettings` into its own module/file
 
 ### UX Polish
 - [ ] **Settings editor: ESC to exit** — allow cancelling settings edit with ESC key (Spectre.Console `SelectionPrompt` supports it; need to research how for `TextPrompt`)
