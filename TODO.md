@@ -7,7 +7,7 @@
 
 Verify if is possible to deduct expenses... maybe for REgime Forfettario it is not possible.
 
-### Cost of comemrcialista
+### Cost of commercialista
 
 In the Settings add the cost to pay a professional ("Costo comemrcialista") with default 600 EUR.
 
@@ -18,6 +18,18 @@ This cost has to be used to calculate the "Remain in the Pocket" (what can be th
 
 Aggiungere costo marca da bollo 2 EUR per 12 fatture anno
 Mettere in Settings ("Costo 12 Marca da Bollo per anno").
+
+
+### Buttons
+
+Use this example to replace the PDF export console input:
+<TextButton Content="Click me"
+OnClick="IncrementCount"
+BackgroundColor="@Spectre.Console.Color.Grey"
+FocusedColor="@Spectre.Console.Color.Blue" />
+
+So, we can adda button "Genera PDF" there.
+And a "Chiudi" button to return to the main menu.
 
 ---
 
