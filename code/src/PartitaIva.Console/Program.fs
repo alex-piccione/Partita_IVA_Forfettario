@@ -202,7 +202,7 @@ let private displayResults (dailyNet: decimal) (settings: Settings) =
     if confirmIt "Salvare il report come PDF?" then
         let dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".partitaiva", "reports")
         Directory.CreateDirectory(dir) |> ignore
-        let filename = $"ral_report_{DateTime.Now:yyyyMMdd_HHmmss}.pdf"
+        let filename = $"fatturato_report_{DateTime.Now:yyyy_MM_dd_HHmm}.pdf"
         let path = Path.Combine(dir, filename)
         try
             let fc = RalCalculator.buildFullConfig settings

@@ -150,6 +150,8 @@ let saveRalReport (res: RalResult) (settings: Settings) (outputPath: string) : u
                     addRow "Lordo Annuo (Fatturato)" $"{res.AnnualGross:F2} EUR"
                     addRow "Reddito Imponibile" $"{res.RedditoImponibile:F2} EUR"
                     addRow "Contributi INPS" $"{res.InpsContributions:F2} EUR"
+                    addRow "Costi annui configurati" $"{settings.AnnualGeneralCosts:F2} EUR"
+                    addRow "Costi dedotti (effettivi)" $"{res.CostsDeduction:F2} EUR"
                     addRow "Imposta Sostitutiva" $"{res.SubstituteTax:F2} EUR"
                     addRow "Netto Annuo" $"{res.AnnualNet:F2} EUR"
                     addRow "Sotto soglia 85k EUR" thresholdText
@@ -177,7 +179,6 @@ let saveRalReport (res: RalResult) (settings: Settings) (outputPath: string) : u
                     addRow "Coefficiente redditivita" $"{coeff:P0}"
                     addRow "Aliquota INPS" $"{inps:P0}"
                     addRow "Aliquota Sostitutiva" $"{taxRate:P0}"
-                    addRow "Costi annui deducibili" $"{settings.AnnualGeneralCosts:F2} EUR"
                 ) |> ignore
 
                 // Disclaimer

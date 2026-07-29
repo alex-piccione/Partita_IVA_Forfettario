@@ -15,9 +15,9 @@
 The user enters a **daily net** (or annual) and gets: Fatturato (gross), INPS, Imposta Sostitutiva, Netto annuo.
 
 #### Bugs
-- [ ] Bug #1 — Nome file PDF: `ral_report_` → `fatturato_report_`
-- [x] ~~Bug #2 — UI console: "Lordo Annuo (RAL)" → "Lordo Annuo (Fatturato)"~~ ✅ Fixed in `feat/02_add_costs_to_result`
-- [ ] Bug #3 — PDF usa `RalCalculator` invece di `calculateForfettario` (Task 2.4 originale — numeri potrebbero differire)
+- [x] Bug #1 — Nome file PDF: `ral_report_` → `fatturato_report_`
+- [x] Bug #2 — UI console: "Lordo Annuo (RAL)" → "Lordo Annuo (Fatturato)"
+- [x] Bug #3 — PDF usa `RalCalculator` invece of `calculateForfettario` (Task 2.4 originale — numeri potrebbero differire)
 
 #### Task 2.3 — Add voluntary pension contribution to `ForfettarioResult`
 **File:** `code/src/PartitaIva.Core/ForfettarioCalculator.fs`
@@ -92,7 +92,7 @@ let calculateEmployee (ral: decimal) : RalResult
 
 #### UX tasks (Use Case 2)
 
-- [ ] **TUI: Add costs row** — In `Program.fs` → `displayResults`, add a row `Costi annui deducibili` showing `report.CostsDeduction` in the Results table, and `report.AnnualGeneralCosts` in the Parameters table (after Task 2.2 is done, these values will be in `ForfettarioResult`).
+- [x] **TUI: Add costs row** — In `Program.fs` → `displayResults`, add a row `Costi annui deducibili` showing `report.CostsDeduction` in the Results table, and `report.AnnualGeneralCosts` in the Parameters table (after Task 2.2 is done, these values will be in `ForfettarioResult`).
 - [ ] **Settings editor: ESC to cancel** — In `SettingsEditor.fs`, allow ESC key to abort the current prompt without saving.
 - [ ] **Settings editor: show current value** — In `SettingsEditor.fs`, before each prompt, show `[grey89]Valore corrente: {X}[/]` with the current setting value.
 - [ ] **Settings editor: initial preview** — In `SettingsEditor.fs`, show a summary table of all current settings before starting edits.
