@@ -2,10 +2,7 @@ module PartitaIva.Console.SettingsEditor
 
 open Spectre.Console
 open PartitaIva.Core
-open PartitaIva.Core.SettingsValidator
 open PartitaIva.Core.SettingsManager
-
-open System
 
 /// Interactive settings editor using Spectre.Console prompts.
 /// Reads current settings, lets user modify each field, validates, and saves.

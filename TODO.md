@@ -2,6 +2,16 @@
 
 ## Backlog
 
+
+### Verify expenses deduction
+
+Verify if is possible to deduct expenses... maybe for REgime Forfettario it is not possible.
+
+### Marca da bollo
+
+Aggiungere costo marca da bollo 2 EUR per 12 fatture anno
+Mettere in Settings ("Costo 12 Marca da Bollo per anno").
+
 ---
 
 ### Use Case 1: Informazione

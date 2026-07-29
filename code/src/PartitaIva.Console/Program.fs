@@ -200,7 +200,7 @@ let private displayResults (dailyNet: decimal) (settings: Settings) =
     // ---- Save as PDF prompt ----
     AnsiConsole.WriteLine()
     if confirmIt "Salvare il report come PDF?" then
-        let dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".partitaiva", "reports")
+        let dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Partita_IVA")
         Directory.CreateDirectory(dir) |> ignore
         let filename = $"fatturato_report_{DateTime.Now:yyyy_MM_dd_HHmm}.pdf"
         let path = Path.Combine(dir, filename)

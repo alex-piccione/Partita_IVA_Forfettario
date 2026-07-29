@@ -1,9 +1,9 @@
 This project is a documentation research about fiscal system in Italy.  
 It is focused on the **Regime Forfettario**.  
 
-It contains some code only as to help for calculating some values (`code` folder).  
-This project has not a remote GIT, it is only local.  
-**DO NOT use PR on GitHub.**   
+It contains some code, only to help for calculating some values (`code` folder).  
+This project **DOES NOT HAVE A REMOTE GIT REPOSITORY**, it is only local.  
+**DO NOT create PR**   
 **KEEP the TODO file updated**  
 KEEP the DEV.md file updated.  
 

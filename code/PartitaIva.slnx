@@ -1,7 +1,9 @@
 <Solution>
   <Folder Name="/Solution Items/">
     <File Path="../.pi/SYSTEM.md" />
+    <File Path="../README.md" />
     <File Path="../TODO.md" />
+    <File Path="DEV.md" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
     <File Path="README.md" />

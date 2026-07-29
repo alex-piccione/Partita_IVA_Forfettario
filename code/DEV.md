@@ -18,23 +18,29 @@ The primary goal of this documentation is to serve as a reference for understand
 ## UI
 For now is pure Console, we will add a Windows desktop App later.
 
-## Console Library History
-
-### Mire (v0.7.0) — ABANDONED
-
-**Branch:** `feat/03_menu_settings`
-
-**Reason:** Runtime crash — `DllNotFoundException` for `libc` when navigating with arrow keys.
-The library relies on Kitty-compatible terminal features and native interop that fails outside
-specific terminal environments (Ghostty). After fixing ~30 compilation errors, the application
-built successfully but crashed on input.
-
-**Decision:** Abandoned in favour of **Spectre.Console**, a mature, cross-platform .NET console
-library that works on any terminal and requires no native dependencies.
-
-### Spectre.Console — CURRENT
-
-**Branch:** `feat/04_spectre_console`
+### Spectre.Console 
 
 Cross-platform, no native dependencies. Used for interactive menu, prompts, tables, and
 settings editor.
+
+
+
+
+## Tecnologie
+
+- **Linguaggio:** F# (.NET)
+- **Terminale UI:** Spectre.Console
+- **PDF Export:** QuestPDF
+- **Test:** NUnit + Unquote
+
+## Come eseguire
+
+```bash
+cd code
+dotnet run
+```
+
+**CLI (non interattivo):**
+```bash
+dotnet run -- --daily-net 150 --years 3 --ateco 62.01
+```
