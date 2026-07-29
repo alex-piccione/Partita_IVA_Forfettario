@@ -21,30 +21,31 @@ The user enters a **daily net** (or annual) and gets: Fatturato (gross), INPS, I
 
 
 
-#### Task 2.2 — Expand `ForfettarioResult` to include all calculation parameters
-**File:** `code/src/PartitaIva.Core/ForfettarioCalculator.fs`
+#### Task 2.2 — Add `AnnualGeneralCosts` to `ForfettarioResult` for display transparency
+**Branch:** `feat/02_add_costs_to_result`
+**Status:** ⚙️ In progress
 
-Currently `ForfettarioResult` only contains computed values. It must ALSO include the input parameters used for the calculation, so that callers (TUI, PDF) don't need to re-derive them.
+**Goal:** Make both cost values visible in Results section of TUI and PDF:
+- `AnnualGeneralCosts`: User-configured overhead expenses (e.g., €2,000)
+- `CostsDeduction`: Actually deducted amount (already exists, capped at Reddito Imponibile)
 
-Add these fields to `ForfettarioResult`:
-```
-// --- Input parameters (what was used for this calculation) ---
-AtecoCode              : string        // e.g. "62.01"
-CoefficienteRedditivita: decimal       // e.g. 0.67m
-AliquotaINPS           : decimal       // e.g. 0.26m
-AliquotaSostitutiva    : decimal       // e.g. 0.05m
-EffectiveWorkdaysPerYear: int          // e.g. 220
-AnnualGeneralCosts     : decimal       // e.g. 2000m (input costs from Settings)
-```
+**Context / Mental Picture:**
+The result object currently has `CostsDeduction` but not the raw input `AnnualGeneralCosts`. This means consumers can show what was actually deducted but not what the user configured as their expected annual costs. Adding this field makes the Result self-documenting.
 
-The existing fields stay:
-```
-TargetDailyNet, RequiredDailyGross, RequiredAnnualGross,
-EstimatedRedditoImponibile, EstimatedINPS, CostsDeduction,
-EstimatedSubstituteTax, EstimatedAnnualNet, BelowThreshold
-```
+**Steps:**
+- [x] Update TODO with branch plan
+- [x] Create branch `feat/02_add_costs_to_result`
+- [x] Add `AnnualGeneralCosts : decimal` field to `ForfettarioResult` record
+- [x] Populate it in `calculateForfettario` from `settings.AnnualGeneralCosts`
+- [x] Update TUI (`displayResults`) to show both cost rows in Results table
+- [x] Build & test locally
+- [ ] Show diff to user for approval ✔️
+- [ ] Merge to main after approval
 
-In the `calculateForfettario` function body, populate the new fields from `settings` and the already-computed `c`, `i`, `t` variables (they are already available in the function).
+**Notes:**
+- Minimal change: one field added, no logic changes
+- `CostsDeduction` already exists, just needs better visibility
+- PDF will be updated later in Task 2.4 when unified
 
 #### Task 2.3 — Add voluntary pension contribution to `ForfettarioResult`
 **File:** `code/src/PartitaIva.Core/ForfettarioCalculator.fs`

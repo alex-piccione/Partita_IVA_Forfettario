@@ -154,9 +154,11 @@ let private displayResults (dailyNet: decimal) (settings: Settings) =
 
     resultTable.AddRow("Netto Giornaliero", $"{dailyNet:F2} EUR") |> ignore
     resultTable.AddRow("Lordo Giornaliero", $"{report.DailyGross:F2} EUR") |> ignore
-    resultTable.AddRow("[bold yellow]Lordo Annuo (RAL)[/]", $"[yellow]{report.AnnualGross:F2} EUR[/]") |> ignore
+    resultTable.AddRow("[bold yellow]Lordo Annuo (Fatturato)[/]", $"[yellow]{report.AnnualGross:F2} EUR[/]") |> ignore
     resultTable.AddRow("Reddito Imponibile", $"{report.EstimatedRedditoImponibile:F2} EUR") |> ignore
     resultTable.AddRow("Contributi INPS", $"{report.EstimatedINPS:F2} EUR") |> ignore
+    resultTable.AddRow("Costi annui configurati", $"{report.AnnualGeneralCosts:F2} EUR") |> ignore
+    resultTable.AddRow("Costi dedotti (effettivi)", $"{report.CostsDeduction:F2} EUR") |> ignore
     resultTable.AddRow("Imposta Sostitutiva", $"{report.EstimatedSubstituteTax:F2} EUR") |> ignore
     resultTable.AddRow("[bold yellow]Netto Annuo[/]", $"[yellow]{report.EstimatedAnnualNet:F2} EUR[/]") |> ignore
 

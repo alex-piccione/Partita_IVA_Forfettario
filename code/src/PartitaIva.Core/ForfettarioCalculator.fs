@@ -52,15 +52,19 @@ let isBelowThreshold (annualRicci:decimal) : bool =
 
 /// Full report: given target daily net, produce all relevant figures.
 type ForfettarioResult = {
-    DailyNet    : decimal
-    DailyGross: decimal
-    AnnualGross: decimal
+    // --- Input parameters (what was used for this calculation) ---
+    AnnualGeneralCosts   : decimal      // User-configured annual overheads
+    
+    // --- Computed results ---
+    DailyNet             : decimal
+    DailyGross           : decimal
+    AnnualGross          : decimal
     EstimatedRedditoImponibile : decimal
-    EstimatedINPS          : decimal
-    CostsDeduction     : decimal
+    EstimatedINPS        : decimal
+    CostsDeduction       : decimal      // Actual deduction (capped at reddito imponibile)
     EstimatedSubstituteTax : decimal
-    EstimatedAnnualNet     : decimal
-    BelowThreshold         : bool
+    EstimatedAnnualNet   : decimal
+    BelowThreshold       : bool
 }
 
 let calculateForfettario (dailyNet:decimal) (settings:Settings) : ForfettarioResult =
@@ -80,12 +84,13 @@ let calculateForfettario (dailyNet:decimal) (settings:Settings) : ForfettarioRes
     let substituteTax      = taxableBase * t
     
     {
-        DailyNet           = dailyNet
-        DailyGross       = dailyGross
-        AnnualGross      = annualGross
+        AnnualGeneralCosts       = settings.AnnualGeneralCosts
+        DailyNet                 = dailyNet
+        DailyGross               = dailyGross
+        AnnualGross              = annualGross
         EstimatedRedditoImponibile = redditoImponibile
         EstimatedINPS            = inpsContributions
-        CostsDeduction     = costsDeduction
+        CostsDeduction           = costsDeduction
         EstimatedSubstituteTax   = substituteTax
         EstimatedAnnualNet       = annualNet
         BelowThreshold           = isBelowThreshold annualGross
