@@ -3,9 +3,16 @@
 ## Backlog
 
 
-### Verify expenses deduction
+### Verify expenses deduction ! IMPORTANT !
 
 Verify if is possible to deduct expenses... maybe for REgime Forfettario it is not possible.
+
+### Cost of comemrcialista
+
+In the Settings add the cost to pay a professional ("Costo comemrcialista") with default 600 EUR.
+
+This cost has to be used to calculate the "Remain in the Pocket" (what can be the italian name? Netto in tasca?) final.
+
 
 ### Marca da bollo
 
