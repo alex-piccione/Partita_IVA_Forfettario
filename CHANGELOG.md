@@ -2,7 +2,12 @@
 
 ## [Unreleased] — merged to `main`
 
+### Added
+- **`AnnualGeneralCosts` in `ForfettarioResult`** — new field exposes the user-configured overhead expense in the result object, making it visible to TUI and PDF consumers without re-derivation.
+- **TUI cost rows** — Results table now shows both `Costi annui configurati` and `Costi dedotti (effettivi)` for full transparency.
+
 ### Fixed
+- **Bug #2 — Label fix** — `Lordo Annuo (RAL)` → `Lordo Annuo (Fatturato)` in TUI results table.
 - **Cost inclusion in Forfettario calculator** — `generateReport` now subtracts `AnnualGeneralCosts` from taxable income (`Reddito Imponibile`) before applying INPS and substitute tax rates. Fixes overestimation of taxes.
 
 ### Changed

@@ -16,36 +16,8 @@ The user enters a **daily net** (or annual) and gets: Fatturato (gross), INPS, I
 
 #### Bugs
 - [ ] Bug #1 — Nome file PDF: `ral_report_` → `fatturato_report_`
-- [ ] Bug #2 — UI console: "Lordo Annuo (RAL)" → "Lordo Annuo (Fatturato)"
+- [x] ~~Bug #2 — UI console: "Lordo Annuo (RAL)" → "Lordo Annuo (Fatturato)"~~ ✅ Fixed in `feat/02_add_costs_to_result`
 - [ ] Bug #3 — PDF usa `RalCalculator` invece di `calculateForfettario` (Task 2.4 originale — numeri potrebbero differire)
-
-
-
-#### Task 2.2 — Add `AnnualGeneralCosts` to `ForfettarioResult` for display transparency
-**Branch:** `feat/02_add_costs_to_result`
-**Status:** ⚙️ In progress
-
-**Goal:** Make both cost values visible in Results section of TUI and PDF:
-- `AnnualGeneralCosts`: User-configured overhead expenses (e.g., €2,000)
-- `CostsDeduction`: Actually deducted amount (already exists, capped at Reddito Imponibile)
-
-**Context / Mental Picture:**
-The result object currently has `CostsDeduction` but not the raw input `AnnualGeneralCosts`. This means consumers can show what was actually deducted but not what the user configured as their expected annual costs. Adding this field makes the Result self-documenting.
-
-**Steps:**
-- [x] Update TODO with branch plan
-- [x] Create branch `feat/02_add_costs_to_result`
-- [x] Add `AnnualGeneralCosts : decimal` field to `ForfettarioResult` record
-- [x] Populate it in `calculateForfettario` from `settings.AnnualGeneralCosts`
-- [x] Update TUI (`displayResults`) to show both cost rows in Results table
-- [x] Build & test locally
-- [ ] Show diff to user for approval ✔️
-- [ ] Merge to main after approval
-
-**Notes:**
-- Minimal change: one field added, no logic changes
-- `CostsDeduction` already exists, just needs better visibility
-- PDF will be updated later in Task 2.4 when unified
 
 #### Task 2.3 — Add voluntary pension contribution to `ForfettarioResult`
 **File:** `code/src/PartitaIva.Core/ForfettarioCalculator.fs`
