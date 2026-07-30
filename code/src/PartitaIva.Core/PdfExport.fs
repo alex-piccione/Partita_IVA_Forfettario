@@ -5,6 +5,7 @@ open System.IO
 open QuestPDF.Fluent
 open QuestPDF.Helpers
 open QuestPDF.Infrastructure
+open PartitaIva.Core.ForfettarioCalculator
 open PartitaIva.Core.RalCalculator
 
 // Set license once at module init
@@ -106,12 +107,8 @@ let private disclaimerStyle (container: IContainer) =
 // ------------------------------------------------------------------
 
 let saveRalReport (res: RalResult) (settings: Settings) (outputPath: string) : unit =
-    let coeff   = SettingsValidator.resolveCoefficient settings.AtecoCode
-    let inps    = SettingsValidator.resolveInpsRate settings.YearsOfPartitaIva
-    let taxRate = SettingsValidator.resolveSubstituteTaxRate settings.YearsOfPartitaIva
-
     let thresholdText =
-        if res.BelowThreshold then "Sì (sotto 85.000 EUR)" else "No (sopra 85.000 EUR)"
+        if res.BelowThreshold then "Si (sotto 85.000 EUR)" else "No (sopra 85.000 EUR)"
 
     Document.Create(fun doc ->
         doc.Page(fun page ->
@@ -119,12 +116,12 @@ let saveRalReport (res: RalResult) (settings: Settings) (outputPath: string) : u
             page.Margin(2.0f, Unit.Centimetre) |> ignore
             page.DefaultTextStyle(fun t -> t.FontFamily("Arial")) |> ignore
 
-            page.Header().Element(titleStyle).Text("Calcolo Forfettario") |> ignore
+            page.Header().Element(titleStyle).Text("Calcolo Dipendente (RAL)") |> ignore
 
             let now = DateTime.Now.ToString("dd/MM/yyyy HH:mm")
 
             page.Content().Column(fun col ->
-                col.Item().Element(subtitleStyle).Text($"Generato il {now}") |> ignore
+                col.Item().Element(subtitleStyle).Text((sprintf "Generato il %s" now)) |> ignore
 
                 // ---- Results table ----
                 col.Item().PaddingTop(10.0f).Element(bodyStyle).Text("Risultati") |> ignore
@@ -145,15 +142,15 @@ let saveRalReport (res: RalResult) (settings: Settings) (outputPath: string) : u
 
                     let dailyNet = res.InputDailyNet |> Option.defaultValue 0m
 
-                    addRow "Netto Giornaliero" $"{dailyNet:F2} EUR"
-                    addRow "Lordo Giornaliero" $"{res.DailyGross:F2} EUR"
-                    addRow "Lordo Annuo (Fatturato)" $"{res.AnnualGross:F2} EUR"
-                    addRow "Reddito Imponibile" $"{res.RedditoImponibile:F2} EUR"
-                    addRow "Contributi INPS" $"{res.InpsContributions:F2} EUR"
-                    addRow "Costi annui configurati" $"{settings.AnnualGeneralCosts:F2} EUR"
-                    addRow "Costi dedotti (effettivi)" $"{res.CostsDeduction:F2} EUR"
-                    addRow "Imposta Sostitutiva" $"{res.SubstituteTax:F2} EUR"
-                    addRow "Netto Annuo" $"{res.AnnualNet:F2} EUR"
+                    addRow "Netto Giornaliero" (sprintf "%.2f EUR" dailyNet)
+                    addRow "Lordo Giornaliero" (sprintf "%.2f EUR" res.DailyGross)
+                    addRow "Lordo Annuo (Fatturato)" (sprintf "%.2f EUR" res.AnnualGross)
+                    addRow "Reddito Imponibile" (sprintf "%.2f EUR" res.RedditoImponibile)
+                    addRow "Contributi INPS" (sprintf "%.2f EUR" res.InpsContributions)
+                    addRow "Costi annui configurati" (sprintf "%.2f EUR" settings.AnnualGeneralCosts)
+                    addRow "Costi dedotti (effettivi)" (sprintf "%.2f EUR" res.CostsDeduction)
+                    addRow "Imposta Sostitutiva" (sprintf "%.2f EUR" res.SubstituteTax)
+                    addRow "Netto Annuo" (sprintf "%.2f EUR" res.AnnualNet)
                     addRow "Sotto soglia 85k EUR" thresholdText
                 ) |> ignore
 
@@ -174,16 +171,107 @@ let saveRalReport (res: RalResult) (settings: Settings) (outputPath: string) : u
                         table.Cell().Element(cellStyle).Text(label) |> ignore
                         table.Cell().Element(cellStyle).AlignRight().Text(value) |> ignore
 
-                    addRow "Giorni lavorativi/anno" $"{settings.EffectiveWorkdaysPerYear}"
+                    addRow "Giorni lavorativi/anno" (sprintf "%d" settings.EffectiveWorkdaysPerYear)
                     addRow "Codice ATECO" settings.AtecoCode
-                    addRow "Coefficiente redditivita" $"{coeff:P0}"
-                    addRow "Aliquota INPS" $"{inps:P0}"
-                    addRow "Aliquota Sostitutiva" $"{taxRate:P0}"
+                    let coeff = SettingsValidator.resolveCoefficient settings.AtecoCode
+                    addRow "Coefficiente redditivita" (sprintf "%d%%" (int (coeff * 100m)))
+                    let inpsRate = SettingsValidator.resolveInpsRate settings.YearsOfPartitaIva
+                    addRow "Aliquota INPS" (sprintf "%d%%" (int (inpsRate * 100m)))
+                    let taxRate = SettingsValidator.resolveSubstituteTaxRate settings.YearsOfPartitaIva
+                    addRow "Aliquota Sostitutiva" (sprintf "%d%%" (int (taxRate * 100m)))
                 ) |> ignore
 
                 // Disclaimer
                 col.Item().PaddingTop(20.0f).Element(disclaimerStyle).Text(
-                    "Disclaimer: Il presente documento è una simulazione generata a scopo informativo. " +
+                    "Disclaimer: Il presente documento e una simulazione generata a scopo informativo. " +
+                    "I valori calcolati non costituiscono consulenza fiscale. " +
+                    "Si raccomanda di verificare ogni dato con un commercialista abilitato."
+                ) |> ignore
+            ) |> ignore
+        ) |> ignore
+    ).GeneratePdf(outputPath)
+
+// ------------------------------------------------------------------
+// Forfettario report
+// ------------------------------------------------------------------
+
+let saveForfettarioReport (res: ForfettarioResult) (settings: Settings) (outputPath: string) : unit =
+    let coeff   = SettingsValidator.resolveCoefficient settings.AtecoCode
+    let inps    = SettingsValidator.resolveInpsRate settings.YearsOfPartitaIva
+    let taxRate = SettingsValidator.resolveSubstituteTaxRate settings.YearsOfPartitaIva
+
+    let thresholdText =
+        if res.BelowThreshold then "Si (sotto 85.000 EUR)" else "No (sopra 85.000 EUR)"
+
+    Document.Create(fun doc ->
+        doc.Page(fun page ->
+            page.Size(PageSizes.A4) |> ignore
+            page.Margin(2.0f, Unit.Centimetre) |> ignore
+            page.DefaultTextStyle(fun t -> t.FontFamily("Arial")) |> ignore
+
+            page.Header().Element(titleStyle).Text("Calcolo Forfettario") |> ignore
+
+            let now = DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+
+            page.Content().Column(fun col ->
+                col.Item().Element(subtitleStyle).Text((sprintf "Generato il %s" now)) |> ignore
+
+                // ---- Results table ----
+                col.Item().PaddingTop(10.0f).Element(bodyStyle).Text("Risultati") |> ignore
+                col.Item().Table(fun table ->
+                    table.ColumnsDefinition(fun cols ->
+                        cols.RelativeColumn(2.0f) |> ignore
+                        cols.RelativeColumn(1.0f) |> ignore
+                    ) |> ignore
+
+                    table.Header(fun h ->
+                        h.Cell().Element(headerStyle).Text("Voce") |> ignore
+                        h.Cell().Element(headerStyle).AlignRight().Text("Valore") |> ignore
+                    ) |> ignore
+
+                    let addRow (label: string) (value: string) =
+                        table.Cell().Element(cellStyle).Text(label) |> ignore
+                        table.Cell().Element(cellStyle).AlignRight().Text(value) |> ignore
+
+                    addRow "Netto Giornaliero" (sprintf "%.2f EUR" res.DailyNet)
+                    addRow "Lordo Giornaliero" (sprintf "%.2f EUR" res.DailyGross)
+                    addRow "Lordo Annuo (Fatturato)" (sprintf "%.2f EUR" res.AnnualGross)
+                    addRow "Reddito Imponibile" (sprintf "%.2f EUR" res.EstimatedRedditoImponibile)
+                    addRow "Contributi INPS" (sprintf "%.2f EUR" res.EstimatedINPS)
+                    addRow "Costi annui configurati" (sprintf "%.2f EUR" settings.AnnualGeneralCosts)
+                    addRow "Costi dedotti (effettivi)" (sprintf "%.2f EUR" res.CostsDeduction)
+                    addRow "Imposta Sostitutiva" (sprintf "%.2f EUR" res.EstimatedSubstituteTax)
+                    addRow "Netto Annuo" (sprintf "%.2f EUR" res.EstimatedAnnualNet)
+                    addRow "Sotto soglia 85k EUR" thresholdText
+                ) |> ignore
+
+                // ---- Config table ----
+                col.Item().PaddingTop(15.0f).Element(bodyStyle).Text("Parametri di calcolo") |> ignore
+                col.Item().Table(fun table ->
+                    table.ColumnsDefinition(fun cols ->
+                        cols.RelativeColumn(2.0f) |> ignore
+                        cols.RelativeColumn(1.0f) |> ignore
+                    ) |> ignore
+
+                    table.Header(fun h ->
+                        h.Cell().Element(headerStyle).Text("Parametro") |> ignore
+                        h.Cell().Element(headerStyle).AlignRight().Text("Valore") |> ignore
+                    ) |> ignore
+
+                    let addRow (label: string) (value: string) =
+                        table.Cell().Element(cellStyle).Text(label) |> ignore
+                        table.Cell().Element(cellStyle).AlignRight().Text(value) |> ignore
+
+                    addRow "Giorni lavorativi/anno" (sprintf "%d" settings.EffectiveWorkdaysPerYear)
+                    addRow "Codice ATECO" settings.AtecoCode
+                    addRow "Coefficiente redditivita" (sprintf "%d%%" (int (coeff * 100m)))
+                    addRow "Aliquota INPS" (sprintf "%d%%" (int (inps * 100m)))
+                    addRow "Aliquota Sostitutiva" (sprintf "%d%%" (int (taxRate * 100m)))
+                ) |> ignore
+
+                // Disclaimer
+                col.Item().PaddingTop(20.0f).Element(disclaimerStyle).Text(
+                    "Disclaimer: Il presente documento e una simulazione generata a scopo informativo. " +
                     "I valori calcolati non costituiscono consulenza fiscale. " +
                     "Si raccomanda di verificare ogni dato con un commercialista abilitato."
                 ) |> ignore
@@ -202,11 +290,10 @@ let saveAtecoCodes (outputPath: string) : unit =
             page.Margin(2.0f, Unit.Centimetre) |> ignore
             page.DefaultTextStyle(fun t -> t.FontFamily("Arial")) |> ignore
 
-            page.Header().Element(titleStyle).Text("Codici ATECO — Regime Forfettario") |> ignore
+            page.Header().Element(titleStyle).Text("Codici ATECO - Regime Forfettario") |> ignore
 
             page.Content().Column(fun col ->
-                col.Item().Element(subtitleStyle).Text(
-                    "Elenco dei codici ATECO per sviluppatori software") |> ignore
+                col.Item().Element(subtitleStyle).Text("Elenco dei codici ATECO per sviluppatori software") |> ignore
 
                 col.Item().PaddingTop(10.0f).Table(fun table ->
                     table.ColumnsDefinition(fun cols ->
@@ -224,17 +311,16 @@ let saveAtecoCodes (outputPath: string) : unit =
                     for entry in atecoEntries do
                         table.Cell().Element(cellStyle).Text(entry.Code) |> ignore
                         table.Cell().Element(cellStyle).Text(entry.Description) |> ignore
-                        table.Cell().Element(cellStyle).AlignRight().Text(
-                            $"{entry.Coefficient:P0}") |> ignore
+                        table.Cell().Element(cellStyle).AlignRight().Text(sprintf "%.2f" entry.Coefficient) |> ignore
                 ) |> ignore
 
                 col.Item().PaddingTop(20.0f).Element(bodyStyle).Text(
-                    "Il coefficiente di redditività determina la percentuale del fatturato " +
-                    "che diventa reddito imponibile. Un coefficiente più basso è più vantaggioso."
+                    "Il coefficiente di redditivita determina la percentuale del fatturato " +
+                    "che diventa reddito imponibile. Un coefficiente piu basso e piu vantaggioso."
                 ) |> ignore
 
                 col.Item().PaddingTop(10.0f).Element(disclaimerStyle).Text(
-                    "Fonte: Ministero dell'Economia — coefficienti in vigore per il Regime Forfettario."
+                    "Fonte: Ministero dell'Economia - coefficienti in vigore per il Regime Forfettario."
                 ) |> ignore
             ) |> ignore
         ) |> ignore
@@ -251,55 +337,51 @@ let saveRegimeInfo (outputPath: string) : unit =
             page.Margin(2.0f, Unit.Centimetre) |> ignore
             page.DefaultTextStyle(fun t -> t.FontFamily("Arial")) |> ignore
 
-            page.Header().Element(titleStyle).Text("Regime Forfettario — Guida rapida") |> ignore
+            page.Header().Element(titleStyle).Text("Regime Forfettario - Guida rapida") |> ignore
 
             page.Content().Column(fun col ->
-                col.Item().Element(subtitleStyle).Text("Cos'è il Regime Forfettario?") |> ignore
+                col.Item().Element(subtitleStyle).Text("Cosa e il Regime Forfettario?") |> ignore
 
                 col.Item().Element(bodyStyle).Text(
-                    "Il Regime Forfettario è un regime fiscale agevolato per persone fisiche che " +
-                    "esercitano attività di impresa, arte o professione in modo abituale. " +
-                    "È caratterizzato da una tassazione sostitutiva ridotta e da esenzione IVA."
+                    "Il Regime Forfettario e un regime fiscale agevolato per persone fisiche che " +
+                    "esercitano attivita di impresa, arte o professione in modo abituale. " +
+                    "E caratterizzato da una tassazione sostitutiva ridotta e da esenzione IVA."
                 ) |> ignore
 
-                col.Item().PaddingTop(8.0f).Element(subtitleStyle).Text(
-                    "Requisiti di accesso") |> ignore
+                col.Item().PaddingTop(8.0f).Element(subtitleStyle).Text("Requisiti di accesso") |> ignore
                 col.Item().Element(bodyStyle).Text(
                     "- Ricavi/compensi non superiori a 85.000 EUR annui\n" +
                     "- Spese per lavoro dipendente non superiori a 20.000 EUR annui\n" +
                     "- Non aver sostenuto spese per beni strumentali > 20.000 EUR nell'anno precedente\n" +
-                    "- Non partecipare a società di persone, SRL trasparenti o associazioni"
+                    "- Non partecipare a societa di persone, SRL trasparenti o associazioni"
                 ) |> ignore
 
-                col.Item().PaddingTop(8.0f).Element(subtitleStyle).Text(
-                    "Come funziona il calcolo") |> ignore
+                col.Item().PaddingTop(8.0f).Element(subtitleStyle).Text("Come funziona il calcolo") |> ignore
                 col.Item().Element(bodyStyle).Text(
                     "1. Fatturato annuo (lordo incassato)\n" +
-                    "2. Reddito imponibile = Fatturato × Coefficiente redditività\n" +
-                    "3. Contributi INPS = Reddito imponibile × Aliquota INPS (26% Gestione Separata)\n" +
-                    "4. Base imponibile = Reddito imponibile − INPS − Costi deducibili\n" +
-                    "5. Imposta sostitutiva = Base imponibile × Aliquota sostitutiva\n" +
-                    "6. Netto annuo = Fatturato − INPS − Imposta sostitutiva"
+                    "2. Reddito imponibile = Fatturato x Coefficiente redditivita\n" +
+                    "3. Contributi INPS = Reddito imponibile x Aliquota INPS (26% Gestione Separata)\n" +
+                    "4. Base imponibile = Reddito imponibile - INPS - Costi deducibili\n" +
+                    "5. Imposta sostitutiva = Base imponibile x Aliquota sostitutiva\n" +
+                    "6. Netto annuo = Fatturato - INPS - Imposta sostitutiva"
                 ) |> ignore
 
-                col.Item().PaddingTop(8.0f).Element(subtitleStyle).Text(
-                    "Aliquote sostitutive") |> ignore
+                col.Item().PaddingTop(8.0f).Element(subtitleStyle).Text("Aliquote sostitutive") |> ignore
                 col.Item().Element(bodyStyle).Text(
-                    "- Primi 5 anni di attività: 5%\n" +
-                    "- Dal 6° anno in poi: 15%\n\n" +
+                    "- Primi 5 anni di attivita: 5%\n" +
+                    "- Dal 6o anno in poi: 15%\n\n" +
                     "L'aliquota si applica sulla base imponibile (reddito al netto di INPS e costi), " +
                     "NON sul fatturato lordo."
                 ) |> ignore
 
-                col.Item().PaddingTop(8.0f).Element(subtitleStyle).Text(
-                    "Soglia degli 85.000 EUR") |> ignore
+                col.Item().PaddingTop(8.0f).Element(subtitleStyle).Text("Soglia degli 85.000 EUR") |> ignore
                 col.Item().Element(bodyStyle).Text(
                     "Il fatturato annuo non deve superare 85.000 EUR. Se superato, si esce dal Regime " +
                     "Forfettario e si applica il regime ordinario IVA con tassazione IRPEF progressiva."
                 ) |> ignore
 
                 col.Item().PaddingTop(20.0f).Element(disclaimerStyle).Text(
-                    "Disclaimer: Questa guida è puramente informativa. " +
+                    "Disclaimer: Questa guida e puramente informativa. " +
                     "Per una consulenza personalizzata, consultare un commercialista."
                 ) |> ignore
             ) |> ignore

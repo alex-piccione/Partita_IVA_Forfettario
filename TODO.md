@@ -1,7 +1,16 @@
 # TODO
 
-## Backlog
+## In Progress: Fix Bug #3 - Incorrect Calculator in PDF Export
+**Goal:** Ensure PDF reports use `calculateForfettario` instead of `RalCalculator` when generating Forfettario reports.
+**Context:** Discrepancy found between Console output and PDF output because the PDF generator calls the wrong calculation engine.
+**Steps:**
+- [ ] Locate PDF generation code (likely in `Program.fs` or a dedicated module).
+- [ ] Identify why `RalCalculator` is being invoked during Forfettario flow.
+- [ ] Update logic to use `calculateForfettario`.
+- [ ] Test and verify values match the console.
 
+## Backlog
+...
 
 ### Verify expenses deduction ! IMPORTANT !
 

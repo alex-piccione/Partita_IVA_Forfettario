@@ -205,9 +205,7 @@ let private displayResults (dailyNet: decimal) (settings: Settings) =
         let filename = $"fatturato_report_{DateTime.Now:yyyy_MM_dd_HHmm}.pdf"
         let path = Path.Combine(dir, filename)
         try
-            let fc = RalCalculator.buildFullConfig settings
-            let ralResult = RalCalculator.computeRal (RalCalculator.OfDailyNet dailyNet) fc
-            saveRalReport ralResult settings path
+            saveForfettarioReport report settings path
             AnsiConsole.MarkupLineInterpolated $"[green]Report salvato: {path}[/]"
         with ex ->
             AnsiConsole.MarkupLineInterpolated $"[red]Errore durante il salvataggio: {ex.Message}[/]"
