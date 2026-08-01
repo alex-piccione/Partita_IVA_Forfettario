@@ -5,7 +5,7 @@ open System.IO
 open QuestPDF.Fluent
 open QuestPDF.Helpers
 open QuestPDF.Infrastructure
-open PartitaIva.Core.RalCalculator
+open PartitaIva.Core.ForfettarioCalculator
 
 // Set license once at module init
 do QuestPDF.Settings.License <- LicenseType.Community
@@ -105,7 +105,7 @@ let private disclaimerStyle (container: IContainer) =
 // RAL report
 // ------------------------------------------------------------------
 
-let saveRalReport (res: RalResult) (settings: Settings) (outputPath: string) : unit =
+let saveForfettarioReport (res: ForfettarioResult) (settings: Settings) (outputPath: string) : unit =
     let coeff   = SettingsValidator.resolveCoefficient settings.AtecoCode
     let inps    = SettingsValidator.resolveInpsRate settings.YearsOfPartitaIva
     let taxRate = SettingsValidator.resolveSubstituteTaxRate settings.YearsOfPartitaIva
@@ -143,17 +143,15 @@ let saveRalReport (res: RalResult) (settings: Settings) (outputPath: string) : u
                         table.Cell().Element(cellStyle).Text(label) |> ignore
                         table.Cell().Element(cellStyle).AlignRight().Text(value) |> ignore
 
-                    let dailyNet = res.InputDailyNet |> Option.defaultValue 0m
-
-                    addRow "Netto Giornaliero" $"{dailyNet:F2} EUR"
+                    addRow "Netto Giornaliero" $"{res.DailyNet:F2} EUR"
                     addRow "Lordo Giornaliero" $"{res.DailyGross:F2} EUR"
                     addRow "Lordo Annuo (Fatturato)" $"{res.AnnualGross:F2} EUR"
-                    addRow "Reddito Imponibile" $"{res.RedditoImponibile:F2} EUR"
-                    addRow "Contributi INPS" $"{res.InpsContributions:F2} EUR"
+                    addRow "Reddito Imponibile" $"{res.EstimatedRedditoImponibile:F2} EUR"
+                    addRow "Contributi INPS" $"{res.EstimatedINPS:F2} EUR"
                     addRow "Costi annui configurati" $"{settings.AnnualGeneralCosts:F2} EUR"
                     addRow "Costi dedotti (effettivi)" $"{res.CostsDeduction:F2} EUR"
-                    addRow "Imposta Sostitutiva" $"{res.SubstituteTax:F2} EUR"
-                    addRow "Netto Annuo" $"{res.AnnualNet:F2} EUR"
+                    addRow "Imposta Sostitutiva" $"{res.EstimatedSubstituteTax:F2} EUR"
+                    addRow "Netto Annuo" $"{res.EstimatedAnnualNet:F2} EUR"
                     addRow "Sotto soglia 85k EUR" thresholdText
                 ) |> ignore
 
