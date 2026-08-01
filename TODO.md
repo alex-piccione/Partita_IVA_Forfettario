@@ -46,7 +46,7 @@ The user enters a **daily net** (or annual) and gets: Fatturato (gross), INPS, I
 #### Bugs
 - [x] Bug #1 — Nome file PDF: `ral_report_` → `fatturato_report_`
 - [x] Bug #2 — UI console: "Lordo Annuo (RAL)" → "Lordo Annuo (Fatturato)"
-- [ ] Bug #3 — PDF usa `RalCalculator` invece of `calculateForfettario` (Task 2.4 originale — numeri potrebbero differire)
+- [x] Bug #3 — PDF usa `RalCalculator` invece di `calculateForfettario` (fix/01_qwen3_6_26b_bug_3)
 
 #### Task 2.3 — Add voluntary pension contribution to `ForfettarioResult`
 **File:** `code/src/PartitaIva.Core/ForfettarioCalculator.fs`
